@@ -71,7 +71,7 @@ export function prTypes(ex) {
 export const PR_LABEL = { e1rm: '1RM', w: 'Weight', vol: 'Set volume', reps: 'Reps', dur: 'Duration', dist: 'Distance' };
 
 export function fmtMetric(type, v) {
-  if (type === 'reps') return fmtNum(v, 0) + ' Wdh.';
+  if (type === 'reps') return fmtNum(v, 0) + ' reps';
   if (type === 'dur') return fmtClock(v);
   if (type === 'dist') return fmtNum(v, 2) + ' km';
   return fmtNum(v, 1) + ' kg';

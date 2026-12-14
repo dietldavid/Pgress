@@ -261,8 +261,8 @@ export function parseHealthText(text) {
 }
 
 export function validateBackup(obj) {
-  if (!obj || obj.app !== 'kraftlog' || !Array.isArray(obj.workouts)) {
-    throw new Error('This is not a Kraftlog backup.');
+  if (!obj || !['pgress', 'kraftlog'].includes(obj.app) || !Array.isArray(obj.workouts)) {
+    throw new Error('This is not a Pgress backup.');
   }
   return {
     workouts: obj.workouts || [],

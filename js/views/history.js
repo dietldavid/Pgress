@@ -12,12 +12,12 @@ import { go, refresh } from '../nav.js';
 let shown = 40;
 
 export function renderHistory(root) {
-  root.append(pageHead('Verlauf', {
-    right: h('button', { class: 'btn small ghost', onclick: () => go('/edit/new') }, icon('plus', 18), 'Nachtragen'),
+  root.append(pageHead('History', {
+    right: h('button', { class: 'btn small ghost', onclick: () => go('/edit/new') }, icon('plus', 18), 'Log past'),
   }));
   if (!state.workouts.length) {
-    root.append(empty('Noch keine Workouts', 'Starte dein erstes Training oder hol deinen Verlauf aus Hevy (Mehr → Hevy-Import).',
-      h('button', { class: 'btn secondary', onclick: () => go('/more') }, 'Zum Import')));
+    root.append(empty('No workouts yet', 'Start your first workout or bring over your history from Hevy (Settings → Import from Hevy).',
+      h('button', { class: 'btn secondary', onclick: () => go('/more') }, 'Go to import')));
     return;
   }
   const allPrs = prs();
@@ -39,20 +39,20 @@ export function renderHistory(root) {
       h('div', { class: 'wk-stats' },
         h('span', null, icon('clock', 15), fmtDurHuman(t.dur)),
         h('span', null, icon('dumbbell', 15), `${fmtNum(t.vol, 0)} kg`),
-        h('span', null, `${t.sets} Sätze`)),
-      h('div', { class: 'wk-ex' }, exLines, w.exercises.length > 4 && h('div', { class: 'muted' }, `+ ${w.exercises.length - 4} weitere`))));
+        h('span', null, `${t.sets} ${t.sets === 1 ? 'set' : 'sets'}`)),
+      h('div', { class: 'wk-ex' }, exLines, w.exercises.length > 4 && h('div', { class: 'muted' }, `+ ${w.exercises.length - 4} more`))));
   }
   root.append(list);
   if (state.workouts.length > shown) {
     root.append(h('button', { class: 'btn secondary block', onclick: () => { shown += 60; refresh(); } },
-      `Ältere laden (${state.workouts.length - shown} weitere)`));
+      `Load older (${state.workouts.length - shown} more)`));
   }
 }
 
 export function renderWorkoutDetail(root, id, done) {
   const w = state.workouts.find((x) => x.id === id);
   if (!w) {
-    root.append(pageHead('Workout', { back: true }), empty('Nicht gefunden', 'Dieses Workout gibt es nicht mehr.'));
+    root.append(pageHead('Workout', { back: true }), empty('Not found', 'This workout no longer exists.'));
     return;
   }
   const c = ctx();
@@ -86,22 +86,22 @@ export function renderWorkoutDetail(root, id, done) {
         evals[i].cmp?.dir === 'up' && h('span', { class: 'badge up', title: evals[i].cmp.text }, icon('up', 13)))))));
   });
 
-  const more = h('button', { class: 'icon-btn', 'aria-label': 'Optionen', onclick: () => menu(w) }, icon('more', 24));
+  const more = h('button', { class: 'icon-btn', 'aria-label': 'Options', onclick: () => menu(w) }, icon('more', 24));
   root.append(pageHead(w.title, { back: !done, right: more, sub: `${fmtWeekday(w.start)}, ${fmtDate(w.start)} · ${fmtTime(w.start)}` }));
 
   if (done) {
     root.append(h('div', { class: 'card celebrate' },
-      h('b', null, allPrList.length ? `Stark! ${allPrList.length} neue${allPrList.length === 1 ? 'r' : ''} PR` : ups.length ? 'Mehr geschafft als letztes Mal' : 'Workout gespeichert'),
+      h('b', null, allPrList.length ? `Great job! ${allPrList.length} new ${allPrList.length === 1 ? 'PR' : 'PRs'}` : ups.length ? 'More than last time' : 'Workout saved'),
       allPrList.length > 0 && h('ul', { class: 'pr-list' }, allPrList.map(({ ex, pr }) => h('li', null, icon('trophy', 15), h('span', null, h('b', null, exName(ex)), ' · ', prText(pr))))),
       ups.length > 0 && h('ul', { class: 'pr-list up' }, ups.map(({ ex, text }) => h('li', null, icon('up', 15), h('span', null, h('b', null, exName(ex)), ' · ', text)))),
-      h('button', { class: 'btn secondary block', onclick: () => go('/train') }, 'Fertig')));
+      h('button', { class: 'btn secondary block', onclick: () => go('/train') }, 'Done')));
   }
 
   const stat = (label, value) => h('div', { class: 'stat' }, h('span', null, label), h('b', null, value));
   root.append(h('div', { class: 'stat-grid' },
-    stat('Dauer', fmtDurHuman(t.dur)),
-    stat('Volumen', `${fmtNum(t.vol, 0)} kg`),
-    stat('Sätze', String(t.sets)),
+    stat('Duration', fmtDurHuman(t.dur)),
+    stat('Volume', `${fmtNum(t.vol, 0)} kg`),
+    stat('Sets', String(t.sets)),
     stat('PRs', String(prs().get(w.id)?.count || 0))));
   if (w.note) root.append(h('p', { class: 'card note-card' }, w.note));
   root.append(...blocks);
@@ -109,15 +109,15 @@ export function renderWorkoutDetail(root, id, done) {
 
 async function menu(w) {
   const v = await actionSheet(w.title, [
-    { label: 'Bearbeiten', value: 'edit', icon: 'edit' },
-    { label: 'Nochmal machen', value: 'again', icon: 'play' },
-    { label: 'Als Routine speichern', value: 'routine', icon: 'list' },
-    { label: 'Löschen', value: 'del', icon: 'trash', danger: true },
+    { label: 'Edit', value: 'edit', icon: 'edit' },
+    { label: 'Repeat workout', value: 'again', icon: 'play' },
+    { label: 'Save as routine', value: 'routine', icon: 'list' },
+    { label: 'Delete', value: 'del', icon: 'trash', danger: true },
   ]);
   if (v === 'edit') go('/edit/' + w.id);
   if (v === 'again') startWorkout({ from: w });
   if (v === 'routine') {
-    const name = await promptDialog({ title: 'Name der Routine', value: w.title });
+    const name = await promptDialog({ title: 'Routine name', value: w.title });
     if (name == null) return;
     await store.putRoutine({
       id: uid(),
@@ -127,9 +127,9 @@ async function menu(w) {
         exId: e.exId, uni: !!e.uni, warmups: e.sets.filter((s) => s.type === 'w').length, sets: e.sets.filter(isWork).length, reps: '', rest: e.rest ?? null,
       })),
     });
-    toast('Routine gespeichert', { kind: 'ok' });
+    toast('Routine saved', { kind: 'ok' });
   }
-  if (v === 'del' && (await confirmDialog('Dieses Workout endgültig löschen?', { ok: 'Löschen', danger: true }))) {
+  if (v === 'del' && (await confirmDialog('Delete this workout permanently?', { ok: 'Delete', danger: true }))) {
     await store.deleteWorkout(w.id);
     go('/history');
   }

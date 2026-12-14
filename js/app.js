@@ -25,7 +25,7 @@ const ROUTES = [
   [/^\/more$/, renderSettings],
 ];
 const TABS = [
-  ['train', 'Training', 'dumbbell'],
+  ['train', 'Workout', 'dumbbell'],
   ['history', 'History', 'clock'],
   ['exercises', 'Exercises', 'list'],
   ['body', 'Body', 'pulse'],

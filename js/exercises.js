@@ -63,7 +63,7 @@ export const TYPES = {
 
 // [english (shown), german (search only), muscle, equipment, type = 'weight', flags]  flags: 'u' = usually done unilaterally
 const RAW = [
-  // Brust
+  // Chest
   ['Bench Press (Barbell)', 'Bankdrücken (Langhantel)', 'chest', 'barbell'],
   ['Bench Press (Dumbbell)', 'Bankdrücken (Kurzhantel)', 'chest', 'dumbbell'],
   ['Bench Press (Smith Machine)', 'Bankdrücken (Multipresse)', 'chest', 'smith'],
@@ -88,7 +88,7 @@ const RAW = [
   ['Chest Dip (Assisted)', 'Dips (Brust, unterstützt)', 'chest', 'machine', 'assisted'],
   ['Pullover (Dumbbell)', 'Überzüge (Kurzhantel)', 'chest', 'dumbbell'],
 
-  // Rücken
+  // Back
   ['Deadlift (Barbell)', 'Kreuzheben (Langhantel)', 'lowerback', 'barbell'],
   ['Sumo Deadlift', 'Kreuzheben Sumo (Langhantel)', 'glutes', 'barbell'],
   ['Trap Bar Deadlift', 'Kreuzheben (Trap Bar)', 'lowerback', 'trapbar'],
@@ -131,7 +131,7 @@ const RAW = [
   ['Shrug (Machine)', 'Shrugs (Maschine)', 'traps', 'machine'],
   ['Shrug (Smith Machine)', 'Shrugs (Multipresse)', 'traps', 'smith'],
 
-  // Schultern
+  // Shoulders
   ['Overhead Press (Barbell)', 'Schulterdrücken stehend (Langhantel)', 'shoulders', 'barbell'],
   ['Seated Overhead Press (Barbell)', 'Schulterdrücken sitzend (Langhantel)', 'shoulders', 'barbell'],
   ['Shoulder Press (Dumbbell)', 'Schulterdrücken (Kurzhantel)', 'shoulders', 'dumbbell'],
@@ -154,7 +154,7 @@ const RAW = [
   ['Rear Delt Reverse Fly (Cable)', 'Reverse Flys (Kabelzug)', 'shoulders', 'cable'],
   ['Rear Delt Reverse Fly (Machine)', 'Reverse Butterfly (Maschine)', 'shoulders', 'machine'],
 
-  // Bizeps
+  // Biceps
   ['Bicep Curl (Barbell)', 'Bizepscurls (Langhantel)', 'biceps', 'barbell'],
   ['EZ Bar Biceps Curl', 'Bizepscurls (SZ-Stange)', 'biceps', 'ezbar'],
   ['Bicep Curl (Dumbbell)', 'Bizepscurls (Kurzhantel)', 'biceps', 'dumbbell'],
@@ -171,7 +171,7 @@ const RAW = [
   ['Bayesian Curl (Cable)', 'Bayesian Curls (Kabelzug)', 'biceps', 'cable', 'weight', 'u'],
   ['Reverse Curl (Barbell)', 'Reverse Curls (Langhantel)', 'forearms', 'barbell'],
 
-  // Trizeps
+  // Triceps
   ['Triceps Pushdown', 'Trizepsdrücken (Kabelzug, Stange)', 'triceps', 'cable'],
   ['Triceps Rope Pushdown', 'Trizepsdrücken (Kabelzug, Seil)', 'triceps', 'cable'],
   ['Triceps Extension (Cable)', 'Trizepsstrecken über Kopf (Kabelzug)', 'triceps', 'cable'],
@@ -187,13 +187,13 @@ const RAW = [
   ['Bench Dip', 'Bank-Dips', 'triceps', 'bodyweight', 'bodyweight'],
   ['Seated Dip Machine', 'Dip-Maschine', 'triceps', 'machine'],
 
-  // Unterarme
+  // Forearms
   ['Wrist Curl (Barbell)', 'Handgelenkcurls (Langhantel)', 'forearms', 'barbell'],
   ['Wrist Curl (Dumbbell)', 'Handgelenkcurls (Kurzhantel)', 'forearms', 'dumbbell'],
   ['Reverse Wrist Curl (Barbell)', 'Reverse Handgelenkcurls (Langhantel)', 'forearms', 'barbell'],
   ['Dead Hang', 'Hängen an der Stange (Dead Hang)', 'forearms', 'bodyweight', 'duration'],
 
-  // Bauch
+  // Abs
   ['Crunch', 'Crunches', 'abs', 'bodyweight', 'bodyweight'],
   ['Cable Crunch', 'Kabel-Crunches (Kabelzug)', 'abs', 'cable'],
   ['Crunch (Machine)', 'Bauchmaschine (Crunch)', 'abs', 'machine'],
@@ -212,7 +212,7 @@ const RAW = [
   ['Pallof Press', 'Pallof Press (Kabelzug)', 'abs', 'cable', 'weight', 'u'],
   ['Side Bend (Dumbbell)', 'Seitbeugen (Kurzhantel)', 'abs', 'dumbbell', 'weight', 'u'],
 
-  // Beine: Quadrizeps
+  // Legs: quads
   ['Squat (Barbell)', 'Kniebeuge (Langhantel)', 'quads', 'barbell'],
   ['Front Squat', 'Frontkniebeuge (Langhantel)', 'quads', 'barbell'],
   ['Squat (Smith Machine)', 'Kniebeuge (Multipresse)', 'quads', 'smith'],
@@ -234,14 +234,14 @@ const RAW = [
   ['Sissy Squat', 'Sissy Squat', 'quads', 'bodyweight', 'bodyweight'],
   ['Wall Sit', 'Wandsitzen', 'quads', 'bodyweight', 'duration'],
 
-  // Beinbeuger
+  // Hamstrings
   ['Lying Leg Curl (Machine)', 'Beinbeuger liegend (Maschine)', 'hamstrings', 'machine'],
   ['Seated Leg Curl (Machine)', 'Beinbeuger sitzend (Maschine)', 'hamstrings', 'machine'],
   ['Standing Leg Curl (Machine)', 'Beinbeuger stehend (Maschine)', 'hamstrings', 'machine', 'weight', 'u'],
   ['Nordic Hamstring Curls', 'Nordic Curls', 'hamstrings', 'bodyweight', 'bodyweight'],
   ['Glute Ham Raise', 'Glute-Ham-Raise', 'hamstrings', 'bodyweight', 'bodyweight'],
 
-  // Gesäß, Adduktoren, Abduktoren
+  // Glutes, adductors, abductors
   ['Hip Thrust (Barbell)', 'Hip Thrust (Langhantel)', 'glutes', 'barbell'],
   ['Hip Thrust (Machine)', 'Hip Thrust (Maschine)', 'glutes', 'machine'],
   ['Hip Thrust (Smith Machine)', 'Hip Thrust (Multipresse)', 'glutes', 'smith'],
@@ -253,7 +253,7 @@ const RAW = [
   ['Hip Abduction (Machine)', 'Abduktoren (Maschine)', 'abductors', 'machine'],
   ['Hip Adduction (Machine)', 'Adduktoren (Maschine)', 'adductors', 'machine'],
 
-  // Waden
+  // Calves
   ['Standing Calf Raise (Machine)', 'Wadenheben stehend (Maschine)', 'calves', 'machine'],
   ['Seated Calf Raise', 'Wadenheben sitzend (Maschine)', 'calves', 'machine'],
   ['Calf Press (Machine)', 'Wadendrücken an der Beinpresse', 'calves', 'machine'],
@@ -261,7 +261,7 @@ const RAW = [
   ['Standing Calf Raise (Dumbbell)', 'Wadenheben (Kurzhantel)', 'calves', 'dumbbell'],
   ['Standing Calf Raise', 'Wadenheben (Körpergewicht)', 'calves', 'bodyweight', 'bodyweight'],
 
-  // Ganzkörper
+  // Full body
   ['Power Clean', 'Power Clean (Langhantel)', 'fullbody', 'barbell'],
   ['Burpee', 'Burpees', 'fullbody', 'bodyweight', 'bodyweight'],
 

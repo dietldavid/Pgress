@@ -13,19 +13,19 @@ import { refresh } from '../nav.js';
 const view = { range: 90, source: 'index' };
 
 export function renderBody(root) {
-  root.append(pageHead('Körper'));
+  root.append(pageHead('Body'));
   const c = ctx();
   const daily = bodyDaily(state.body);
   const avg = movingAvg(daily, 7);
   const now = Date.now();
 
   root.append(h('div', { class: 'btn-row' },
-    h('button', { class: 'btn primary', onclick: importHealth }, icon('share', 18), 'Health-Import'),
-    h('button', { class: 'btn secondary', onclick: manualEntry }, icon('plus', 18), 'Eintragen')));
+    h('button', { class: 'btn primary', onclick: importHealth }, icon('share', 18), 'Health import'),
+    h('button', { class: 'btn secondary', onclick: manualEntry }, icon('plus', 18), 'Add weight')));
 
   if (!daily.length) {
-    root.append(empty('Noch keine Gewichtsdaten',
-      'Hol dein Gewicht aus Apple Health mit einem Kurzbefehl (Anleitung unten). Dann siehst du hier Gewicht und Kraft übereinander, Woche für Woche.'));
+    root.append(empty('No weight data yet',
+      'Bring in your weight from Apple Health with a shortcut (guide below). Then you’ll see weight and strength stacked here, week by week.'));
     root.append(setupGuide(true));
     return;
   }
@@ -35,15 +35,15 @@ export function renderBody(root) {
   const monthAgo = [...avg].reverse().find((p) => p.t <= lastAvg.t - 28 * DAY);
   const stat = (label, value, small) => h('div', { class: 'stat' }, h('span', null, label), h('b', null, value), small && h('small', null, small));
   root.append(h('div', { class: 'stat-grid three' },
-    stat('Letzte Messung', `${fmtNum(daily.at(-1).kg, 1)} kg`, fmtDateShort(daily.at(-1).t)),
-    stat('7-Tage-Schnitt', `${fmtNum(lastAvg.kg, 1)} kg`),
-    stat('Veränderung 4 Wochen', monthAgo ? fmtSigned(lastAvg.kg - monthAgo.kg, 1, ' kg') : '–')));
+    stat('Latest', `${fmtNum(daily.at(-1).kg, 1)} kg`, fmtDateShort(daily.at(-1).t)),
+    stat('7-day avg', `${fmtNum(lastAvg.kg, 1)} kg`),
+    stat('4 weeks', monthAgo ? fmtSigned(lastAvg.kg - monthAgo.kg, 1, ' kg') : '–')));
 
   // ----- controls -----
   const first = Math.min(daily[0].t, state.workouts.at(-1)?.start ?? Infinity);
   const from = view.range ? now - view.range * DAY : first - DAY;
   const to = now;
-  const sources = [['index', 'Kraftindex (alle Übungen)']];
+  const sources = [['index', 'Strength index (all exercises)']];
   const cands = [];
   for (const [key, sess] of index()) {
     const ex = getEx(key.split('|')[0]);
@@ -53,8 +53,8 @@ export function renderBody(root) {
   if (!sources.some(([k]) => k === view.source)) view.source = 'index';
 
   root.append(
-    seg([[30, '1M'], [90, '3M'], [180, '6M'], [365, '1J'], [0, 'Alle']], view.range, (v) => { view.range = v; refresh(); }, 'full'),
-    h('label', { class: 'field' }, h('span', null, 'Kraft anzeigen als'), select(sources, view.source, (v) => { view.source = v; refresh(); })),
+    seg([[30, '1M'], [90, '3M'], [180, '6M'], [365, '1Y'], [0, 'All']], view.range, (v) => { view.range = v; refresh(); }, 'full'),
+    h('label', { class: 'field' }, h('span', null, 'Show strength as'), select(sources, view.source, (v) => { view.source = v; refresh(); })),
   );
 
   // ----- charts (shared time axis, synced crosshair) -----
@@ -62,43 +62,43 @@ export function renderBody(root) {
   const x0 = Math.max(from, first - 2 * DAY);
   const inRange = (p) => p.t >= from && p.t <= to;
   const bwChart = lineChart([
-    { name: 'Messung', color: COLORS[0], line: false, r: 3.5, opacity: 0.45, points: daily.filter(inRange).map((p) => ({ x: p.t, y: p.kg })) },
-    { name: '7-Tage-Schnitt', color: COLORS[0], dots: false, points: avg.filter(inRange).map((p) => ({ x: p.t, y: p.kg })) },
-  ], { height: 170, yFmt: (v) => `${fmtNum(v, 1)} kg`, xDomain: [x0, to], group, syncTol: 3 * DAY, label: 'Körpergewicht über die Zeit', emptyText: 'Keine Messungen im Zeitraum' });
+    { name: 'Weigh-in', color: COLORS[0], line: false, r: 3.5, opacity: 0.45, points: daily.filter(inRange).map((p) => ({ x: p.t, y: p.kg })) },
+    { name: '7-day average', color: COLORS[0], dots: false, points: avg.filter(inRange).map((p) => ({ x: p.t, y: p.kg })) },
+  ], { height: 170, yFmt: (v) => `${fmtNum(v, 1)} kg`, xDomain: [x0, to], group, syncTol: 3 * DAY, label: 'Body weight over time', emptyText: 'No weigh-ins in this period' });
 
   const strength = strengthData(index(), c, from, to);
   let kChart, kTitle, kSub;
   if (view.source === 'index') {
-    kTitle = 'Kraftindex';
-    kSub = 'Wochenschnitt deiner geschätzten 1RMs, jeweils relativ zum Median der Übung im Zeitraum (100 % = normal). Übungen mit Körpergewicht zählen nicht mit.';
+    kTitle = 'Strength index';
+    kSub = 'Weekly average of your estimated 1RMs, each relative to that exercise’s median in the period (100% = normal). Bodyweight exercises are not included.';
     kChart = lineChart([{
-      name: 'Kraftindex', color: COLORS[1],
-      points: strength.level.map((p) => ({ x: p.week + 3.5 * DAY, y: p.y, label: `${p.n} ${p.n === 1 ? 'Wert' : 'Werte'}` })),
+      name: 'Strength index', color: COLORS[1],
+      points: strength.level.map((p) => ({ x: p.week + 3.5 * DAY, y: p.y, label: `${p.n} ${p.n === 1 ? 'value' : 'values'}` })),
     }], {
-      height: 170, yFmt: (v) => `${fmtNum(v, 1)} %`, xDomain: [x0, to], group, syncTol: 4 * DAY, label: 'Kraftindex über die Zeit',
-      tipTitle: (x) => `KW ${isoWeek(x)} · ${fmtDateShort(weekStart(x))}`,
-      emptyText: 'Zu wenige Trainingsdaten im Zeitraum (je Übung mind. 3 Trainings).',
+      height: 170, yFmt: (v) => `${fmtNum(v, 1)}%`, xDomain: [x0, to], group, syncTol: 4 * DAY, label: 'Strength index over time',
+      tipTitle: (x) => `Week ${isoWeek(x)} · ${fmtDateShort(weekStart(x))}`,
+      emptyText: 'Not enough training data in this period (at least 3 sessions per exercise).',
     });
   } else {
     const ex = getEx(view.source.split('|')[0]);
     const split = view.source.endsWith('|u') && state.settings.uniMode === 'split';
     const series = exerciseSeries(index().get(view.source) || [], ex, c, 'e1rm');
     kTitle = `1RM · ${exName(ex)}`;
-    kSub = 'Geschätztes 1RM pro Training. Im Tooltip steht zusätzlich das 1RM relativ zum Körpergewicht.';
+    kSub = 'Estimated 1RM per session. The tooltip also shows the 1RM relative to body weight.';
     kChart = lineChart(Object.entries(series).map(([side, pts], i) => ({
-      name: side === 'all' ? '1RM' : side === 'L' ? 'Links' : 'Rechts',
+      name: side === 'all' ? '1RM' : side === 'L' ? 'Left' : 'Right',
       color: [COLORS[1], COLORS[0]][i] || COLORS[1],
       points: pts.filter((p) => p.x >= from && p.x <= to).map((p) => {
         const bw = c.bwAt(p.x);
-        return { x: p.x, y: p.y, label: `${setText(p.set, ex, split)}${bw ? ` · ${fmtNum(p.y / bw, 2)} × KG` : ''}` };
+        return { x: p.x, y: p.y, label: `${setText(p.set, ex, split)}${bw ? ` · ${fmtNum(p.y / bw, 2)} × BW` : ''}` };
       }),
-    })), { height: 170, yFmt: (v) => `${fmtNum(v, 1)} kg`, xDomain: [x0, to], group, syncTol: 4 * DAY, label: kTitle, emptyText: 'Keine Trainings im Zeitraum' });
+    })), { height: 170, yFmt: (v) => `${fmtNum(v, 1)} kg`, xDomain: [x0, to], group, syncTol: 4 * DAY, label: kTitle, emptyText: 'No sessions in this period' });
   }
 
   root.append(
-    h('div', { class: 'card chart-card' }, h('div', { class: 'chart-head' }, h('b', null, 'Körpergewicht')), bwChart),
+    h('div', { class: 'card chart-card' }, h('div', { class: 'chart-head' }, h('b', null, 'Body weight')), bwChart),
     h('div', { class: 'card chart-card' }, h('div', { class: 'chart-head col' }, h('b', null, kTitle), h('span', { class: 'muted small' }, kSub)), kChart),
-    h('p', { class: 'hint center' }, 'Tippe oder wische über einen Graphen: der andere zeigt dieselbe Zeit.'),
+    h('p', { class: 'hint center' }, 'Tap or swipe across a chart: the other one shows the same date.'),
   );
 
   // ----- weekly comparison -----
@@ -116,17 +116,17 @@ export function renderBody(root) {
   root.append(insight(weeks));
 
   if (weeks.length) {
-    root.append(...[h('div', { class: 'section-head' }, h('h2', null, 'Wochen im Vergleich')),
-      h('p', { class: 'hint' }, 'Kraft = durchschnittliche Veränderung des 1RM gegenüber dem jeweils letzten Training derselben Übung.'),
+    root.append(...[h('div', { class: 'section-head' }, h('h2', null, 'Week by week')),
+      h('p', { class: 'hint' }, 'Strength = average change in 1RM compared with the previous session of the same exercise.'),
       h('table', { class: 'table card weeks' },
-        h('thead', null, h('tr', null, h('th', null, 'Woche'), h('th', null, 'Ø kg'), h('th', null, 'Δ kg'), h('th', null, 'Kraft'), h('th', null, 'Train.'))),
+        h('thead', null, h('tr', null, h('th', null, 'Week'), h('th', null, 'Avg kg'), h('th', null, 'Δ kg'), h('th', null, 'Strength'), h('th', null, 'Sess.'))),
         h('tbody', null, weeks.slice(0, 26).map((w) => h('tr', { class: w.flag ? 'flag' : '' },
-          h('td', null, w.flag && icon('alert', 14), h('b', null, `KW ${isoWeek(w.k)}`), h('small', null, fmtDateShort(w.k))),
+          h('td', null, w.flag && icon('alert', 14), h('b', null, `Wk ${isoWeek(w.k)}`), h('small', null, fmtDateShort(w.k))),
           h('td', null, w.kg != null ? fmtNum(w.kg, 1) : '–'),
           h('td', { class: w.dkg == null ? 'muted' : '' }, w.dkg != null ? fmtSigned(w.dkg, 1) : '–'),
-          h('td', { class: !w.sc ? 'muted' : w.sc.y > 0.5 ? 'pos' : w.sc.y < -0.5 ? 'neg' : '' }, w.sc ? fmtSigned(w.sc.y, 1, ' %') : '–'),
+          h('td', { class: !w.sc ? 'muted' : w.sc.y > 0.5 ? 'pos' : w.sc.y < -0.5 ? 'neg' : '' }, w.sc ? fmtSigned(w.sc.y, 1, '%') : '–'),
           h('td', null, String(w.n)))))),
-      weeks.some((w) => w.flag) && h('p', { class: 'hint' }, icon('alert', 14), ' Markiert: Gewicht um mindestens 0,4 kg gefallen und gleichzeitig Kraft gesunken.')].filter(Boolean));
+      weeks.some((w) => w.flag) && h('p', { class: 'hint' }, icon('alert', 14), ' Flagged: weight dropped by at least 0.4 kg and strength went down in the same week.')].filter(Boolean));
   }
 
   root.append(...[setupGuide(false), measurements()].filter(Boolean));
@@ -134,9 +134,9 @@ export function renderBody(root) {
 
 function insight(weeks) {
   const pairs = weeks.filter((w) => w.dkg != null && w.sc);
-  const box = h('div', { class: 'card insight' }, h('div', { class: 'insight-head' }, icon('info', 18), h('b', null, 'Auswertung')));
+  const box = h('div', { class: 'card insight' }, h('div', { class: 'insight-head' }, icon('info', 18), h('b', null, 'Insight')));
   if (pairs.length < 5) {
-    box.append(h('p', null, `Für eine Auswertung braucht es mindestens 5 Wochen, in denen es Gewichtsmessungen und Training gibt (aktuell ${pairs.length}). Wähle einen längeren Zeitraum oder sammle noch etwas Daten.`));
+    box.append(h('p', null, `An insight needs at least 5 weeks with both weigh-ins and training (currently ${pairs.length}). Pick a longer period or collect a bit more data.`));
     return box;
   }
   const r = pearson(pairs.map((w) => w.dkg), pairs.map((w) => w.sc.y));
@@ -144,65 +144,65 @@ function insight(weeks) {
   const lossWeak = loss.filter((w) => w.sc.y < -1);
   const gain = pairs.filter((w) => w.dkg >= 0.2);
   const avgOf = (arr) => (arr.length ? arr.reduce((s, w) => s + w.sc.y, 0) / arr.length : null);
-  const rTxt = r == null ? '' : ` (r = ${fmtNum(r, 2)}, ${pairs.length} Wochen)`;
+  const rTxt = r == null ? '' : ` (r = ${fmtNum(r, 2)}, ${pairs.length} weeks)`;
   let main;
-  if (r == null) main = 'Zu wenig Schwankung in den Daten für eine Aussage.';
-  else if (r >= 0.3) main = `Dein Gewicht und deine Kraft hängen sichtbar zusammen${rTxt}: In Wochen, in denen du abnimmst, wirst du eher schwächer. Achte in solchen Wochen besonders auf Kalorien und Protein.`;
-  else if (r <= -0.3) main = `Umgekehrter Zusammenhang${rTxt}: In Wochen mit Gewichtsverlust warst du eher stärker. Das kann Zufall sein oder an Wasser/Verdauung liegen.`;
-  else main = `Kein klarer Zusammenhang${rTxt}: Deine Kraft schwankt im Moment kaum mit dem Gewicht.`;
+  if (r == null) main = 'Not enough variation in the data to say anything.';
+  else if (r >= 0.3) main = `Your weight and strength are visibly linked${rTxt}: in weeks when you lose weight, you tend to get weaker. Pay extra attention to calories and protein in those weeks.`;
+  else if (r <= -0.3) main = `Inverse link${rTxt}: in weeks with weight loss you tended to be stronger. That may be chance, or water and digestion.`;
+  else main = `No clear link${rTxt}: right now your strength barely moves with your weight.`;
   box.append(h('p', null, main));
   const facts = [];
-  if (loss.length) facts.push(`${loss.length} ${loss.length === 1 ? 'Woche' : 'Wochen'} mit ≥ 0,4 kg Gewichtsverlust, davon ${lossWeak.length} mit Kraftverlust (Ø ${fmtSigned(avgOf(loss), 1, ' %')} Kraft).`);
-  if (gain.length) facts.push(`${gain.length} ${gain.length === 1 ? 'Woche' : 'Wochen'} mit Zunahme: Ø ${fmtSigned(avgOf(gain), 1, ' %')} Kraft.`);
+  if (loss.length) facts.push(`${loss.length} ${loss.length === 1 ? 'week' : 'weeks'} with ≥ 0.4 kg weight loss, ${lossWeak.length} of them with strength loss (avg ${fmtSigned(avgOf(loss), 1, '%')} strength).`);
+  if (gain.length) facts.push(`${gain.length} ${gain.length === 1 ? 'week' : 'weeks'} with weight gain: avg ${fmtSigned(avgOf(gain), 1, '%')} strength.`);
   if (facts.length) box.append(h('ul', null, facts.map((f) => h('li', null, f))));
-  box.append(h('p', { class: 'hint' }, 'Hinweis: Das ist eine Korrelation, kein Beweis. Schlaf, Stress und Trainingsplan spielen auch mit.'));
+  box.append(h('p', { class: 'hint' }, 'Note: this is a correlation, not proof. Sleep, stress and your training plan play a part too.'));
   return box;
 }
 
 function setupGuide(open) {
   const step = (title, text) => h('li', null, h('b', null, title), text && h('span', null, ' ', text));
   return h('details', { class: 'card guide', open },
-    h('summary', null, icon('info', 18), 'Kurzbefehl für Apple Health einrichten'),
-    h('p', null, 'Web-Apps dürfen Apple Health nicht direkt lesen. Ein Kurzbefehl kopiert deine Gewichtsdaten in die Zwischenablage, Kraftlog liest sie ein. Einmal einrichten, danach zwei Taps.'),
+    h('summary', null, icon('info', 18), 'Set up the Apple Health shortcut'),
+    h('p', null, 'Web apps can’t read Apple Health directly. A shortcut copies your weight data to the clipboard and Pgress reads it from there. Set it up once, then it takes two taps.'),
     h('ol', null,
-      step('Kurzbefehle-App öffnen → „+“', 'und den Kurzbefehl z. B. „Gewicht → Kraftlog“ nennen.'),
-      step('Aktion „Health-Samples suchen“', 'hinzufügen: Typ = Gewicht, Filter „Startdatum ist in den letzten 2 Jahren“, sortieren nach Startdatum, Limit aus.'),
-      step('Aktion „Wiederholen mit jedem“', 'darunter einfügen (für die Health-Samples).'),
-      step('In die Wiederholung: Aktion „Text“', 'mit dem Inhalt „Wiederholungsobjekt“ → Startdatum, dann ein Semikolon „;“, dann „Wiederholungsobjekt“ → Wert. Ein Datumsformat ist egal, Kraftlog erkennt ISO und deutsches Format.'),
-      step('Nach „Ende der Wiederholung“: „Text kombinieren“', 'mit „Wiederholungsergebnisse“, Trennzeichen „Neue Zeile“.'),
-      step('Aktion „In Zwischenablage kopieren“', 'ans Ende.'),
-      step('Ausführen', '(beim ersten Mal Health-Zugriff erlauben), dann hier „Health-Import“ tippen und „Einsetzen“ bestätigen.')),
-    h('p', { class: 'hint' }, 'Doppelte Messungen werden beim Import ignoriert. Du kannst den Kurzbefehl also jedes Mal komplett laufen lassen.'));
+      step('Open the Shortcuts app → “+”', 'and name the shortcut, e.g. “Weight → Pgress”.'),
+      step('Add the action “Find Health Samples”:', 'type = Weight, filter “Start Date is in the last 2 years”, sort by Start Date, limit off.'),
+      step('Add “Repeat with Each”', 'below it (for the Health Samples).'),
+      step('Inside the repeat: a “Text” action', 'containing “Repeat Item” → Start Date, then a semicolon “;”, then “Repeat Item” → Value. The date format doesn’t matter; Pgress understands ISO, English and German formats.'),
+      step('After “End Repeat”: “Combine Text”', 'with “Repeat Results”, separator “New Lines”.'),
+      step('Add “Copy to Clipboard”', 'at the end.'),
+      step('Run it', '(allow Health access the first time), then tap “Health import” here and confirm “Paste”.')),
+    h('p', { class: 'hint' }, 'Duplicate weigh-ins are ignored on import, so you can run the full shortcut every time.'));
 }
 
 function measurements() {
   const recent = [...state.body].reverse().slice(0, 10);
   if (!recent.length) return null;
   return h('details', { class: 'card guide' },
-    h('summary', null, icon('scale', 18), `Messungen (${state.body.length})`),
+    h('summary', null, icon('scale', 18), `Weigh-ins (${state.body.length})`),
     h('div', { class: 'meas-list' }, recent.map((b) => h('div', { class: 'meas' },
-      h('span', null, fmtDate(b.t)), h('b', null, `${fmtNum(b.kg, 1)} kg`), h('span', { class: 'muted small' }, b.src === 'health' ? 'Health' : 'manuell'),
+      h('span', null, fmtDate(b.t)), h('b', null, `${fmtNum(b.kg, 1)} kg`), h('span', { class: 'muted small' }, b.src === 'health' ? 'Health' : 'manual'),
       h('button', {
-        class: 'icon-btn', 'aria-label': 'Messung löschen',
+        class: 'icon-btn', 'aria-label': 'Delete weigh-in',
         onclick: async () => { await store.deleteBody([b.id]); refresh(); },
       }, icon('x', 16))))),
     h('button', {
       class: 'btn ghost danger-text block',
       onclick: async () => {
-        if (await confirmDialog(`Alle ${state.body.length} Gewichtsmessungen löschen?`, { ok: 'Löschen', danger: true })) {
+        if (await confirmDialog(`Delete all ${state.body.length} weigh-ins?`, { ok: 'Delete', danger: true })) {
           await store.deleteBody(state.body.map((b) => b.id));
           refresh();
         }
       },
-    }, 'Alle Messungen löschen'));
+    }, 'Delete all weigh-ins'));
 }
 
 async function saveParsed(rows, src) {
   const have = new Set(state.body.map((b) => Math.round(b.t / 60000) + '|' + b.kg));
   const fresh = rows.filter((r) => !have.has(Math.round(r.t / 60000) + '|' + r.kg)).map((r) => ({ id: uid(), t: r.t, kg: r.kg, src }));
   if (fresh.length) await store.putBody(fresh);
-  toast(fresh.length ? `${fresh.length} ${fresh.length === 1 ? 'Messung' : 'Messungen'} importiert` : 'Nichts Neues',
-    { kind: 'ok', sub: rows.length - fresh.length ? `${rows.length - fresh.length} waren schon vorhanden` : '' });
+  toast(fresh.length ? `${fresh.length} ${fresh.length === 1 ? 'weigh-in' : 'weigh-ins'} imported` : 'Nothing new',
+    { kind: 'ok', sub: rows.length - fresh.length ? `${rows.length - fresh.length} already existed` : '' });
   refresh();
 }
 
@@ -213,41 +213,41 @@ async function importHealth() {
   } catch {}
   const rows = parseHealthText(text);
   if (rows.length) return saveParsed(rows, 'health');
-  const area = h('textarea', { class: 'input mono', rows: 8, placeholder: '2026-12-14T07:30:00+01:00;80,4\n2026-12-13T07:41:00+01:00;80,9' });
+  const area = h('textarea', { class: 'input mono', rows: 8, placeholder: '2026-12-14T07:30:00+01:00;80.4\n2026-12-13T07:41:00+01:00;80.9' });
   const body = h('div', { class: 'form' },
-    h('p', null, text ? 'In der Zwischenablage stehen keine erkennbaren Gewichtsdaten.' : 'Die Zwischenablage konnte nicht gelesen werden.',
-      ' Führe zuerst den Health-Kurzbefehl aus, oder füge den Text hier ein (lange auf das Feld tippen → Einsetzen).'),
+    h('p', null, text ? 'The clipboard contains no recognisable weight data.' : 'The clipboard could not be read.',
+      ' Run the Health shortcut first, or paste the text here (long-press the field → Paste).'),
     area,
     h('button', {
       class: 'btn primary block',
       onclick: () => {
         const r = parseHealthText(area.value);
-        if (!r.length) return toast('Keine Messungen erkannt', { kind: 'error', sub: 'Eine Zeile pro Messung, mit Datum und Gewicht.' });
+        if (!r.length) return toast('No weigh-ins recognised', { kind: 'error', sub: 'One line per weigh-in, with date and weight.' });
         sh.close();
         saveParsed(r, 'health');
       },
-    }, 'Importieren'));
-  const sh = sheet({ title: 'Gewicht importieren', body });
+    }, 'Import'));
+  const sh = sheet({ title: 'Import weight', body });
 }
 
 function manualEntry() {
-  const kgIn = h('input', { class: 'input big', inputmode: 'decimal', placeholder: 'z. B. 80,4', value: state.body.at(-1) ? String(state.body.at(-1).kg).replace('.', ',') : '' });
+  const kgIn = h('input', { class: 'input big', inputmode: 'decimal', placeholder: 'e.g. 80.4', value: state.body.at(-1) ? String(state.body.at(-1).kg) : '' });
   const dateIn = h('input', { class: 'input', type: 'date', value: dayKey(Date.now()) });
   const body = h('div', { class: 'form' },
-    h('label', { class: 'field' }, h('span', null, 'Gewicht (kg)'), kgIn),
-    h('label', { class: 'field' }, h('span', null, 'Datum'), dateIn),
+    h('label', { class: 'field' }, h('span', null, 'Weight (kg)'), kgIn),
+    h('label', { class: 'field' }, h('span', null, 'Date'), dateIn),
     h('button', {
       class: 'btn primary block',
       onclick: async () => {
         const kg = parseNum(kgIn.value);
-        if (!(kg > 20 && kg < 400)) return toast('Bitte ein gültiges Gewicht eingeben.', { kind: 'error' });
+        if (!(kg > 20 && kg < 400)) return toast('Please enter a valid weight.', { kind: 'error' });
         const [y, m, d] = dateIn.value.split('-').map(Number);
         const t = y ? new Date(y, m - 1, d, new Date().getHours(), new Date().getMinutes()).getTime() : Date.now();
         await store.putBody([{ id: uid(), t, kg, src: 'manual' }]);
         sh.close();
         refresh();
       },
-    }, 'Speichern'));
-  const sh = sheet({ title: 'Gewicht eintragen', body });
+    }, 'Save'));
+  const sh = sheet({ title: 'Add weight', body });
   setTimeout(() => kgIn.focus(), 60);
 }

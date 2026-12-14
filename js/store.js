@@ -1,6 +1,6 @@
 // Persistence: everything lives in IndexedDB on the device and is mirrored in memory (`state`).
 
-const DB_NAME = 'kraftlog';
+const DB_NAME = 'pgress';
 const STORES = ['workouts', 'routines', 'exercises', 'body'];
 
 export const DEFAULT_SETTINGS = {
@@ -169,7 +169,7 @@ export const saveTimer = () => kvSet('timer', state.timer || undefined);
 
 export function exportData() {
   return {
-    app: 'kraftlog',
+    app: 'pgress',
     version: 1,
     exported: new Date().toISOString(),
     workouts: state.workouts,
