@@ -78,12 +78,13 @@ export function renderWorkoutDetail(root, id, done) {
         h('button', { class: 'ex-name', onclick: () => go('/exercise/' + encodeURIComponent(entry.exId)) }, exName(ex)),
         entry.uni && h('span', { class: 'chip ghost' }, 'Unilateral')),
       cmp && h('div', { class: 'cmp ' + cmp.dir }, cmp.dir === 'up' && icon('up', 15), cmp.text),
-      entry.note && h('p', { class: 'muted small' }, entry.note),
-      h('div', { class: 'set-list' }, entry.sets.map((set, i) => h('div', { class: 'set-line' },
+      entry.note && h('div', { class: 'ex-last-note' }, icon('note', 14), h('span', null, entry.note)),
+      h('div', { class: 'set-list' }, entry.sets.map((set, i) => [h('div', { class: 'set-line' },
         h('span', { class: `set-label t-${set.type}` }, labels[i]),
         h('span', { class: 'grow' }, setText(set, ex, split)),
         evals[i].pr.length > 0 && h('span', { class: 'badge pr', title: prText(evals[i].pr) }, icon('trophy', 13), 'PR'),
-        evals[i].cmp?.dir === 'up' && h('span', { class: 'badge up', title: evals[i].cmp.text }, icon('up', 13)))))));
+        evals[i].cmp?.dir === 'up' && h('span', { class: 'badge up', title: evals[i].cmp.text }, icon('up', 13))),
+        set.note && h('div', { class: 'set-line-note' }, icon('note', 13), h('span', null, set.note))]))));
   });
 
   const more = h('button', { class: 'icon-btn', 'aria-label': 'Options', onclick: () => menu(w) }, icon('more', 24));

@@ -60,6 +60,8 @@ const ICONS = {
   alert: '<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/>',
   scale: '<rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M8 10a5 5 0 0 1 8 0M12 10.5l1.5-2"/>',
   uni: '<path d="M8 4v16M16 4v16" opacity=".35"/><path d="M8 4v16"/>',
+  note: '<path d="M6 3.5h8.5L19 8v12.5H6z"/><path d="M14 3.5V8h5M9 12.5h7M9 16.5h4.5"/>',
+  pin: '<path d="M9 3.5h6l-1 5.5 3.5 3.5h-11L10 9z"/><path d="M12 12.5V21"/>',
 };
 
 export function icon(name, size = 22) {

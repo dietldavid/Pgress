@@ -7,6 +7,7 @@ import { getEx, exName, ctx, sessionsFor } from '../data.js';
 import { evaluateEntry, entryKey, isSplit, isWork, workoutTotals, REPS_TYPES, repsOf, sessionStats } from '../stats.js';
 import { setLabels, setText, prevText, prText, prShort, inputVal } from '../format.js';
 import { openPicker } from '../picker.js';
+import { openNotepad, pinOf } from '../notes.js';
 import { startRest, skipRest } from '../timer.js';
 import { go } from '../nav.js';
 
@@ -76,8 +77,18 @@ function cleanWorkout(w, { autoDone = false } = {}) {
     .map((e) => {
       const ex = getEx(e.exId);
       const split = isSplit(e, ex, state.settings);
-      e.sets = e.sets.filter((s) => s.done || (autoDone && hasValue(s) && !validateSet(s, ex, split)));
-      e.sets.forEach((s) => (s.done = true));
+      const keep = (s) => s.done || (autoDone && hasValue(s) && !validateSet(s, ex, split));
+      // notes of sets that are not saved move to the session note, so no note gets lost
+      const orphaned = e.sets.filter((s) => !keep(s) && s.note?.trim()).map((s) => s.note.trim());
+      e.sets = e.sets.filter(keep);
+      e.note = [e.note?.trim(), ...orphaned].filter(Boolean).join('\n');
+      delete e.noteOpen;
+      e.sets.forEach((s) => {
+        s.done = true;
+        delete s.noteOpen;
+        if (s.note?.trim()) s.note = s.note.trim();
+        else delete s.note;
+      });
       return e;
     })
     .filter((e) => e.sets.length);
@@ -222,6 +233,7 @@ function mountEditor(root, draft, opts) {
     const grid = split ? 'g-split' : ex.type === 'duration' ? 'g-dur' : ex.type === 'cardio' ? 'g-cardio' : 'g-reps';
 
     let lastInfo;
+    const lastNote = prevSess?.entry.note?.trim();
     if (prevSess) {
       const ps = sessionStats(prevSess.entry, ex, ctx(), prevSess.start);
       const best = Object.values(ps.sides)[0]?.bestSet;
@@ -253,10 +265,13 @@ function mountEditor(root, draft, opts) {
       h('div', { class: 'ex-meta' },
         ex.type !== 'cardio' && h('div', { class: 'uni-toggle' }, h('span', null, split ? 'Unilateral (L/R)' : 'Unilateral'), toggle(entry.uni, (v) => toggleUni(entry, v), 'Unilateral')),
         active && h('button', { class: 'chip', onclick: () => pickRest(entry) }, icon('timer', 16), rest ? fmtClock(rest) : 'Off'),
+        h('button', { class: 'chip icon-only', 'aria-label': 'Notepad', onclick: () => notepad(entry) }, icon('note', 17)),
         entry.target && h('span', { class: 'chip ghost' }, `Target ${entry.target} reps`)),
+      pinOf(entry.exId) && h('button', { class: 'pin-note', onclick: () => notepad(entry) }, icon('pin', 16), h('span', null, pinOf(entry.exId))),
       h('div', { class: 'ex-last' }, lastInfo),
+      lastNote && h('div', { class: 'ex-last-note' }, icon('note', 14), h('span', null, lastNote)),
       (entry.note || entry.noteOpen) && h('textarea', {
-        class: 'input note', rows: 1, placeholder: 'Exercise note',
+        class: 'input note', rows: 1, placeholder: 'Note for this session',
         oninput: (e) => { entry.note = e.target.value; persist(); },
       }, entry.note || ''),
       headRow,
@@ -316,7 +331,40 @@ function mountEditor(root, draft, opts) {
     if (ev.pr.length) badges.push(h('span', { class: 'badge pr' }, icon('trophy', 14), 'PR · ' + prShort(ev.pr)));
     if (ev.cmp?.dir === 'up') badges.push(h('span', { class: 'badge up' }, icon('up', 14), `${ev.cmp.text} vs. last time`));
     if (badges.length) row.append(h('div', { class: 'set-badges' }, badges));
+    const prevNote = ev.prev?.note?.trim();
+    if (prevNote || set.note || set.noteOpen) {
+      const notes = h('div', { class: 'set-notes' });
+      if (prevNote) notes.append(h('div', { class: 'set-note-prev' }, icon('clock', 13), h('span', null, h('b', null, 'Last time: '), prevNote)));
+      if (set.note || set.noteOpen) {
+        const inp = h('input', {
+          class: 'set-note-input', value: set.note || '', placeholder: 'Note for this set', enterkeyhint: 'done', autocomplete: 'off',
+          'data-note': set.uid,
+          oninput: () => { set.note = inp.value; persist(); },
+          onkeydown: (e) => e.key === 'Enter' && inp.blur(),
+          onblur: () => {
+            if (inp.value.trim()) return;
+            delete set.note;
+            delete set.noteOpen;
+            persist();
+            rerenderCard(entry);
+          },
+        });
+        notes.append(h('label', { class: 'set-note' }, icon('note', 14), inp));
+      }
+      row.append(notes);
+    }
     return row;
+  }
+
+  function notepad(entry) {
+    openNotepad(entry.exId, { onClose: () => draft.exercises.filter((e) => e.exId === entry.exId).forEach(rerenderCard) });
+  }
+
+  function editSetNote(entry, set) {
+    set.noteOpen = true;
+    rerenderCard(entry);
+    const inp = cards.get(entry.uid)?.querySelector(`[data-note="${set.uid}"]`);
+    inp?.focus();
   }
 
   function copyPrev(entry, set, prev) {
@@ -382,6 +430,7 @@ function mountEditor(root, draft, opts) {
 
   async function setMenu(entry, set) {
     const v = await actionSheet('Set', [
+      { label: set.note || set.noteOpen ? 'Edit note' : 'Add note', value: 'note', icon: 'note' },
       { label: 'Normal set', value: 'n', active: set.type === 'n' },
       { label: 'Warm-up set (W)', value: 'w', active: set.type === 'w' },
       { label: 'Drop set (D)', value: 'd', active: set.type === 'd' },
@@ -389,6 +438,7 @@ function mountEditor(root, draft, opts) {
       { label: 'Delete set', value: 'del', danger: true, icon: 'trash' },
     ]);
     if (!v) return;
+    if (v === 'note') return editSetNote(entry, set);
     if (v === 'del') entry.sets.splice(entry.sets.indexOf(set), 1);
     else set.type = v;
     persist();
@@ -435,7 +485,8 @@ function mountEditor(root, draft, opts) {
     const i = draft.exercises.indexOf(entry);
     const n = draft.exercises.length;
     const v = await actionSheet(exName(entry.exId), [
-      { label: entry.noteOpen || entry.note ? 'Edit note' : 'Add note', value: 'note', icon: 'edit' },
+      { label: 'Notepad', value: 'pad', icon: 'note' },
+      { label: entry.noteOpen || entry.note ? 'Edit session note' : 'Add session note', value: 'note', icon: 'edit' },
       active && { label: 'Rest time', value: 'rest', icon: 'timer' },
       { label: 'Replace exercise', value: 'replace', icon: 'list' },
       i > 0 && { label: 'Move up', value: 'up', icon: 'up' },
@@ -450,6 +501,7 @@ function mountEditor(root, draft, opts) {
       cards.get(entry.uid)?.querySelector('textarea')?.focus();
       return;
     }
+    if (v === 'pad') return notepad(entry);
     if (v === 'rest') return pickRest(entry);
     if (v === 'detail') return go('/exercise/' + encodeURIComponent(entry.exId));
     if (v === 'replace') {

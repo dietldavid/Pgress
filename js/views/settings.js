@@ -7,7 +7,7 @@ import { allExercises } from '../data.js';
 import { importHevyCSV, validateBackup } from '../importers.js';
 import { refresh, go } from '../nav.js';
 
-export const APP_VERSION = '0.2.0';
+export const APP_VERSION = '0.3.0';
 
 const row = (label, control, sub) =>
   h('div', { class: 'set-item' }, h('div', { class: 'grow' }, h('span', null, label), sub && h('small', null, sub)), control);

@@ -8,6 +8,7 @@ Persönlicher Krafttraining-Tracker als Web-App (PWA) fürs iPhone. Oberfläche 
 - Workout-Logging wie in Hevy: Spalte „Vorher“, Platzhalter aus der letzten Session, Aufwärm-/Drop-/Versagenssätze
 - Unilateral-Schalter pro Übung; in den Einstellungen wählbar: **Left/right separately** oder **Own variant**
 - PR-Hinweis (1RM, Gewicht, Satzvolumen bzw. Wiederholungen/Dauer/Distanz) und Hinweis „Mehr als letztes Mal“
+- Notizen: pro Satz (Satznummer antippen → Add note), pro Session und ein angehefteter Notizblock pro Übung. Die Notizen vom letzten Training stehen beim nächsten Training direkt an der Übung bzw. am passenden Satz.
 - Verlauf des geschätzten 1RM (Epley oder Brzycki) und weiterer Kennzahlen pro Übung, Bestwerte je Wiederholungszahl
 - Tab „Body“: Körpergewicht aus Apple Health und Kraft übereinander (synchronisierte Graphen), Wochenvergleich, Auswertung des Zusammenhangs
 - Routinen, Pausentimer, Workouts nachtragen und bearbeiten

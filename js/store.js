@@ -18,6 +18,7 @@ export const state = {
   routines: [],
   custom: [], // custom exercises
   body: [], // [{id, t, kg, src}]
+  pins: {}, // exId -> {text, updated}: pinned note per exercise, shown in every workout
   settings: { ...DEFAULT_SETTINGS },
   active: null, // running workout
   timer: null, // {endAt, total}
@@ -81,6 +82,7 @@ export async function init() {
   state.settings = { ...DEFAULT_SETTINGS, ...((await kvGet('settings')) || {}) };
   state.active = (await kvGet('active')) || null;
   state.timer = (await kvGet('timer')) || null;
+  state.pins = (await kvGet('pins')) || {};
   try {
     if (navigator.storage?.persist) await navigator.storage.persist();
   } catch {}
@@ -167,6 +169,15 @@ export async function setActive(w) {
 
 export const saveTimer = () => kvSet('timer', state.timer || undefined);
 
+// Pinned note per exercise. Empty text removes it.
+export async function setPin(exId, text) {
+  const t = String(text || '').trim();
+  if (t) state.pins[exId] = { text: t, updated: Date.now() };
+  else delete state.pins[exId];
+  await kvSet('pins', state.pins);
+  bump();
+}
+
 export function exportData() {
   return {
     app: 'pgress',
@@ -177,6 +188,7 @@ export function exportData() {
     custom: state.custom,
     body: state.body,
     settings: state.settings,
+    pins: state.pins,
   };
 }
 
@@ -189,13 +201,19 @@ export async function importData(data) {
     state.settings = { ...DEFAULT_SETTINGS, ...data.settings };
     await saveSettings();
   }
+  if (data.pins && typeof data.pins === 'object') {
+    for (const [id, p] of Object.entries(data.pins)) {
+      if (p?.text && !(state.pins[id]?.updated > p.updated)) state.pins[id] = p;
+    }
+    await kvSet('pins', state.pins);
+  }
   bump();
 }
 
 export async function wipe() {
   for (const s of [...STORES, 'kv']) await tx(s, 'readwrite', (st) => st.clear());
   Object.assign(state, {
-    workouts: [], routines: [], custom: [], body: [], settings: { ...DEFAULT_SETTINGS }, active: null, timer: null,
+    workouts: [], routines: [], custom: [], body: [], pins: {}, settings: { ...DEFAULT_SETTINGS }, active: null, timer: null,
   });
   bump();
 }

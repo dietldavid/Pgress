@@ -9,6 +9,7 @@ import { setText } from '../format.js';
 import { lineChart, COLORS } from '../chart.js';
 import { muscleChips, matchesQuery, byName, exSub, openCustomForm, openPicker } from '../picker.js';
 import { MUSCLES, EQUIP, TYPES } from '../exercises.js';
+import { notepadCard } from '../notes.js';
 import { go, refresh } from '../nav.js';
 
 const view = { q: '', muscle: 'all', mode: null };
@@ -83,6 +84,7 @@ export function renderExerciseDetail(root, rawId) {
 
   const right = ex.custom && h('button', { class: 'icon-btn', 'aria-label': 'Options', onclick: () => customMenu(ex) }, icon('more', 24));
   root.append(pageHead(exName(ex), { back: true, right, sub: [MUSCLES[ex.muscle], EQUIP[ex.equip], TYPES[ex.type]].join(' · ') }));
+  root.append(notepadCard(id, () => refresh()));
 
   if (keys.length > 1) {
     root.append(seg([[id, 'Bilateral'], [id + '|u', 'Unilateral']], ds.variant, (v) => { ds.variant = v; refresh(); }, 'full'));
@@ -176,7 +178,9 @@ export function renderExerciseDetail(root, rawId) {
       const sets = sess.entry.sets.filter((s) => s.type !== 'w');
       listEl.append(h('button', { class: 'card sess', onclick: () => go('/history/' + sess.wid) },
         h('div', { class: 'sess-head' }, h('b', null, fmtDate(sess.start)), h('span', { class: 'muted small' }, sess.title)),
-        h('div', { class: 'sess-sets' }, sets.map((s) => h('span', null, setText(s, ex, split))))));
+        h('div', { class: 'sess-sets' }, sets.map((s) => h('span', null, setText(s, ex, split)))),
+        sess.entry.note && h('div', { class: 'ex-last-note' }, icon('note', 13), h('span', null, sess.entry.note)),
+        sess.entry.sets.filter((s) => s.note).map((s) => h('div', { class: 'ex-last-note' }, icon('note', 13), h('span', null, `${setText(s, ex, split)}: ${s.note}`)))));
     }
     n += k;
     if (n >= recent.length) more.remove();
@@ -206,6 +210,9 @@ async function customMenu(ex) {
           r.exercises.forEach((e) => { if (e.exId === ex.id) e.exId = target; });
           await store.putRoutine(r);
         }
+        const pin = state.pins[ex.id]?.text;
+        if (pin) await store.setPin(target, [state.pins[target]?.text, pin].filter(Boolean).join('\n'));
+        if (pin) await store.setPin(ex.id, '');
         await store.deleteCustom(ex.id);
         toast(`${changed.length} ${changed.length === 1 ? 'workout' : 'workouts'} moved`, { kind: 'ok' });
         location.replace('#/exercise/' + encodeURIComponent(target));
