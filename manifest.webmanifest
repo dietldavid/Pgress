@@ -1,8 +1,8 @@
 {
   "name": "Kraftlog",
   "short_name": "Kraftlog",
-  "description": "Persönlicher Krafttraining-Tracker",
-  "lang": "de",
+  "description": "Personal strength training tracker",
+  "lang": "en",
   "start_url": "./#/train",
   "scope": "./",
   "display": "standalone",

@@ -108,12 +108,12 @@ const SET_TYPES = { warmup: 'w', 'warm up': 'w', dropset: 'd', 'drop set': 'd', 
  */
 export function importHevyCSV(text, exercises, existing) {
   const rows = parseCSV(text);
-  if (rows.length < 2) throw new Error('Die Datei enthält keine Daten.');
+  if (rows.length < 2) throw new Error('The file contains no data.');
   const header = rows[0].map((h) => h.trim().toLowerCase().replace(/^"|"$/g, ''));
   const col = {};
   for (const [k, names] of Object.entries(COLS)) col[k] = header.findIndex((h) => names.includes(h));
   if (col.exercise < 0 || col.start < 0) {
-    throw new Error(`Unbekanntes Format. Erwartet wird der Workout-Export aus Hevy. Gefundene Spalten: ${header.join(', ')}`);
+    throw new Error(`Unknown format. Expected the workout export from Hevy. Columns found: ${header.join(', ')}`);
   }
   const get = (r, k) => (col[k] >= 0 ? r[col[k]] : undefined);
 
@@ -262,7 +262,7 @@ export function parseHealthText(text) {
 
 export function validateBackup(obj) {
   if (!obj || obj.app !== 'kraftlog' || !Array.isArray(obj.workouts)) {
-    throw new Error('Das ist keine Kraftlog-Sicherung.');
+    throw new Error('This is not a Kraftlog backup.');
   }
   return {
     workouts: obj.workouts || [],

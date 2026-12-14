@@ -51,7 +51,7 @@ export function lineChart(series, opts = {}) {
 
   const all = series.flatMap((se) => se.points);
   if (!all.length) {
-    plot.append(h('div', { class: 'chart-empty' }, opts.emptyText || 'Noch keine Daten'));
+    plot.append(h('div', { class: 'chart-empty' }, opts.emptyText || 'No data yet'));
     return root;
   }
   const sorted = series.map((se) => ({ ...se, points: [...se.points].sort((a, b) => a.x - b.x) }));
@@ -148,7 +148,7 @@ export function lineChart(series, opts = {}) {
           q.label && h('span', { class: 'tip-sub' }, q.label))),
       );
     } else {
-      tip.replaceChildren(h('div', { class: 'tip-title' }, opts.noDataText || 'Keine Daten an diesem Tag'));
+      tip.replaceChildren(h('div', { class: 'tip-title' }, opts.noDataText || 'No data on this day'));
     }
     tip.classList.add('show');
     const tw = tip.offsetWidth;

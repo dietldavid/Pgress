@@ -19,7 +19,7 @@ export function setText(set, ex, split) {
     case 'bodyweight':
     case 'assisted': {
       const pre = w > 0 ? `${ex.type === 'assisted' ? '−' : '+'}${fmtKg(w)} kg × ` : '';
-      return split ? `${pre}${reps(set.rL ?? set.r)} L / ${reps(set.rR ?? set.r)} R` : `${pre}${reps(repsOf(set, 'all'))} Wdh.`;
+      return split ? `${pre}${reps(set.rL ?? set.r)} L / ${reps(set.rR ?? set.r)} R` : `${pre}${reps(repsOf(set, 'all'))} reps`;
     }
     case 'duration':
       return fmtClock(set.dur);
@@ -28,7 +28,7 @@ export function setText(set, ex, split) {
   }
 }
 
-// Compact form for the narrow "Vorher" column
+// Compact form for the narrow "Previous" column
 export function prevText(set, ex, split) {
   if (!set) return '–';
   const w = set.w || 0;
@@ -37,9 +37,9 @@ export function prevText(set, ex, split) {
     case 'weight':
       return `${fmtKg(w)} × ${r}`;
     case 'bodyweight':
-      return w > 0 ? `+${fmtKg(w)} × ${r}` : `${r} Wdh.`;
+      return w > 0 ? `+${fmtKg(w)} × ${r}` : `${r} reps`;
     case 'assisted':
-      return w > 0 ? `−${fmtKg(w)} × ${r}` : `${r} Wdh.`;
+      return w > 0 ? `−${fmtKg(w)} × ${r}` : `${r} reps`;
     case 'duration':
       return fmtClock(set.dur);
     default:
@@ -52,7 +52,7 @@ export function prText(prs) {
   return prs.map((p) => `${PR_LABEL[p.type]}${split ? ` (${p.side})` : ''} ${fmtMetric(p.type, p.value)}`).join(' · ');
 }
 
-// Badge form: first record with value, the rest by name ("1RM 117,2 kg · Gewicht · Satzvolumen")
+// Badge form: first record with value, the rest by name ("1RM 117.2 kg · Weight · Set volume")
 export function prShort(prs) {
   const split = prs.some((p) => p.side !== 'all');
   const [first, ...rest] = prs;
@@ -60,27 +60,27 @@ export function prShort(prs) {
   return [`${PR_LABEL[first.type]}${side(first)} ${fmtMetric(first.type, first.value)}`, ...rest.map((p) => PR_LABEL[p.type] + side(p))].join(' · ');
 }
 
-// "vs. 12. Dez.: 1RM +2,5 kg · Volumen +6 %"
+// "vs. 12 Dec: 1RM +2.5 kg · Volume +6%"
 export function compareLine(c, ex) {
   if (!c) return null;
   const parts = [];
-  const pct = ([a, b]) => (b > 0 ? fmtSigned(((a - b) / b) * 100, 0, ' %') : null);
+  const pct = ([a, b]) => (b > 0 ? fmtSigned(((a - b) / b) * 100, 0, '%') : null);
   if (ex.type === 'weight') {
     if (c.e1rm[0] && c.e1rm[1]) parts.push(`1RM ${fmtSigned(c.e1rm[0] - c.e1rm[1], 1, ' kg')}`);
     const v = pct(c.vol);
-    if (v) parts.push(`Volumen ${v}`);
+    if (v) parts.push(`Volume ${v}`);
   } else if (ex.type === 'bodyweight' || ex.type === 'assisted') {
-    parts.push(`Max. Wdh. ${fmtSigned(c.reps[0] - c.reps[1], 0)}`);
-    parts.push(`Gesamt ${fmtSigned(c.treps[0] - c.treps[1], 0)} Wdh.`);
+    parts.push(`Max reps ${fmtSigned(c.reps[0] - c.reps[1], 0)}`);
+    parts.push(`Total ${fmtSigned(c.treps[0] - c.treps[1], 0)} reps`);
   } else if (ex.type === 'duration') {
-    parts.push(`Längste ${c.dur[0] >= c.dur[1] ? '+' : '−'}${fmtClock(Math.abs(c.dur[0] - c.dur[1]))}`);
+    parts.push(`Longest ${c.dur[0] >= c.dur[1] ? '+' : '−'}${fmtClock(Math.abs(c.dur[0] - c.dur[1]))}`);
   } else {
-    parts.push(`Distanz ${fmtSigned(c.dist[0] - c.dist[1], 2, ' km')}`);
+    parts.push(`Distance ${fmtSigned(c.dist[0] - c.dist[1], 2, ' km')}`);
   }
   const main = ex.type === 'weight' ? c.e1rm : ex.type === 'duration' ? c.dur : ex.type === 'cardio' ? c.dist : c.reps;
   const dir = main[0] > main[1] + 1e-9 ? 'up' : main[0] < main[1] - 1e-9 ? 'down' : 'same';
   return { text: `vs. ${fmtDateShort(c.prevStart)}: ${parts.join(' · ')}`, dir };
 }
 
-// Text for input fields: 102.5 -> "102,5" (no thousands separator, so it parses back)
-export const inputVal = (v) => (v == null ? '' : String(Math.round(v * 1000) / 1000).replace('.', ','));
+// Text for input fields: 102.5 -> "102.5" (no thousands separator, so it parses back)
+export const inputVal = (v) => (v == null ? '' : String(Math.round(v * 1000) / 1000));

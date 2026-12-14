@@ -18,13 +18,13 @@ function customMap() {
 export function getEx(id) {
   return (
     LIB_MAP.get(id) ||
-    customMap().get(id) || { id, en: 'Gelöschte Übung', de: 'Gelöschte Übung', muscle: 'other', equip: 'other', type: 'weight', uni: false, missing: true }
+    customMap().get(id) || { id, en: 'Deleted exercise', de: 'Deleted exercise', muscle: 'other', equip: 'other', type: 'weight', uni: false, missing: true }
   );
 }
 
 export function exName(exOrId) {
   const ex = typeof exOrId === 'string' ? getEx(exOrId) : exOrId;
-  return state.settings.nameLang === 'en' ? ex.en : ex.de;
+  return ex.en;
 }
 
 export const allExercises = () => [...LIBRARY, ...state.custom];

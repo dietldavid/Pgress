@@ -68,7 +68,7 @@ export function prTypes(ex) {
   }
 }
 
-export const PR_LABEL = { e1rm: '1RM', w: 'Gewicht', vol: 'Satzvolumen', reps: 'Wiederholungen', dur: 'Dauer', dist: 'Distanz' };
+export const PR_LABEL = { e1rm: '1RM', w: 'Weight', vol: 'Set volume', reps: 'Reps', dur: 'Duration', dist: 'Distance' };
 
 export function fmtMetric(type, v) {
   if (type === 'reps') return fmtNum(v, 0) + ' Wdh.';
@@ -129,7 +129,7 @@ export function compareSet(cur, prev, ex, sides, formula, bw, pbw) {
         dir = 'up';
         const parts = [];
         if (cw > pw) parts.push(ex.type === 'assisted' ? `−${fmtNum(cw - pw, 2)} kg Hilfe` : `+${fmtNum(cw - pw, 2)} kg`);
-        if (cr > pr) parts.push(`+${fmtNum(cr - pr, 0)} Wdh.`);
+        if (cr > pr) parts.push(`+${fmtNum(cr - pr, 0)} ${cr - pr === 1 ? 'rep' : 'reps'}`);
         text = parts.join(', ');
       } else if (cw <= pw && cr <= pr) {
         if (cw < pw || cr < pr) dir = 'down';
@@ -146,7 +146,7 @@ export function compareSet(cur, prev, ex, sides, formula, bw, pbw) {
     } else {
       if (c.dist > p.dist + 1e-9) { dir = 'up'; text = `+${fmtNum(c.dist - p.dist, 2)} km`; }
       else if (c.dist < p.dist - 1e-9) dir = 'down';
-      else if (c.dist > 0 && c.dur && p.dur && c.dur < p.dur) { dir = 'up'; text = `${fmtClock(p.dur - c.dur)} schneller`; }
+      else if (c.dist > 0 && c.dur && p.dur && c.dur < p.dur) { dir = 'up'; text = `${fmtClock(p.dur - c.dur)} faster`; }
     }
     if (dir === 'up') {
       anyUp = true;

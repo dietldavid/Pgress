@@ -12,15 +12,15 @@ export function matchesQuery(ex, toks) {
   return toks.every((t) => hay.includes(t));
 }
 
-export const byName = (a, b) => exName(a).localeCompare(exName(b), 'de');
+export const byName = (a, b) => exName(a).localeCompare(exName(b), 'en');
 
 export function exSub(ex) {
-  return [MUSCLES[ex.muscle], EQUIP[ex.equip], ex.custom && 'Eigene'].filter(Boolean).join(' · ');
+  return [MUSCLES[ex.muscle], EQUIP[ex.equip], ex.custom && 'Custom'].filter(Boolean).join(' · ');
 }
 
 export function muscleChips(current, onChange, extra = []) {
   const row = h('div', { class: 'chip-row' });
-  const items = [['all', 'Alle'], ...extra, ...Object.entries(MUSCLES).filter(([k]) => k !== 'other')];
+  const items = [['all', 'All'], ...extra, ...Object.entries(MUSCLES).filter(([k]) => k !== 'other')];
   for (const [k, label] of items) {
     row.append(h('button', {
       class: 'chip' + (k === current ? ' on' : ''),
@@ -34,16 +34,16 @@ export function muscleChips(current, onChange, extra = []) {
   return row;
 }
 
-export function openPicker({ multi = true, onPick, title = 'Übung hinzufügen', exclude = [] }) {
+export function openPicker({ multi = true, onPick, title = 'Add exercise', exclude = [] }) {
   const selected = [];
   let q = '', muscle = 'all', equip = 'all';
   const usage = usageCounts();
 
-  const search = h('input', { class: 'input search', type: 'search', placeholder: 'Suchen, z. B. „bank“ oder „curl“', autocomplete: 'off', oninput: () => { q = search.value; renderList(); } });
-  const chips = muscleChips(muscle, (v) => { muscle = v; renderList(); }, [['recent', 'Zuletzt'], ['custom', 'Eigene']]);
-  const equipSel = select([['all', 'Alle Geräte'], ...Object.entries(EQUIP)], equip, (v) => { equip = v; renderList(); }, 'small');
+  const search = h('input', { class: 'input search', type: 'search', placeholder: 'Search, e.g. “bench” or “curl”', autocomplete: 'off', oninput: () => { q = search.value; renderList(); } });
+  const chips = muscleChips(muscle, (v) => { muscle = v; renderList(); }, [['recent', 'Recent'], ['custom', 'Custom']]);
+  const equipSel = select([['all', 'All equipment'], ...Object.entries(EQUIP)], equip, (v) => { equip = v; renderList(); }, 'small');
   const listEl = h('div', { class: 'pick-list' });
-  const addBtn = h('button', { class: 'btn primary block', disabled: true, onclick: () => finish() }, 'Hinzufügen');
+  const addBtn = h('button', { class: 'btn primary block', disabled: true, onclick: () => finish() }, 'Add');
 
   const row = (ex) => {
     const i = selected.indexOf(ex.id);
@@ -75,16 +75,16 @@ export function openPicker({ multi = true, onPick, title = 'Übung hinzufügen',
     const kids = [];
     if (!toks.length && muscle === 'all' && equip === 'all') {
       const rec = recentExercises(6).map(getEx).filter((e) => !e.missing && !exclude.includes(e.id));
-      if (rec.length) kids.push(h('div', { class: 'list-label' }, 'Zuletzt verwendet'), ...rec.map(row), h('div', { class: 'list-label' }, 'Alle Übungen'));
+      if (rec.length) kids.push(h('div', { class: 'list-label' }, 'Recently used'), ...rec.map(row), h('div', { class: 'list-label' }, 'All exercises'));
     }
     kids.push(...items.map(row));
     if (!items.length) {
-      kids.push(h('div', { class: 'empty small' }, h('b', null, 'Nichts gefunden'), h('p', null, 'Lege die Übung als eigene Übung an.'),
-        h('button', { class: 'btn secondary', onclick: () => createCustom(q) }, icon('plus', 18), `„${q || 'Neue Übung'}“ anlegen`)));
+      kids.push(h('div', { class: 'empty small' }, h('b', null, 'Nothing found'), h('p', null, 'Create it as a custom exercise.'),
+        h('button', { class: 'btn secondary', onclick: () => createCustom(q) }, icon('plus', 18), `Create “${q || 'New exercise'}”`)));
     }
     listEl.replaceChildren(...kids);
     addBtn.disabled = !selected.length;
-    addBtn.textContent = selected.length ? `${selected.length} ${selected.length === 1 ? 'Übung' : 'Übungen'} hinzufügen` : 'Hinzufügen';
+    addBtn.textContent = selected.length ? `Add ${selected.length} ${selected.length === 1 ? 'exercise' : 'exercises'}` : 'Add';
   }
 
   function createCustom(name = '') {
@@ -112,7 +112,7 @@ export function openPicker({ multi = true, onPick, title = 'Übung hinzufügen',
   const sh = sheet({
     title,
     full: true,
-    actions: h('button', { class: 'btn small ghost', onclick: () => createCustom(q) }, icon('plus', 18), 'Eigene'),
+    actions: h('button', { class: 'btn small ghost', onclick: () => createCustom(q) }, icon('plus', 18), 'Custom'),
     body: [h('div', { class: 'pick-top' }, search, h('div', { class: 'pick-filters' }, chips, equipSel)), listEl],
     footer: multi ? h('div', { class: 'sheet-footer' }, addBtn) : null,
   });
@@ -121,20 +121,20 @@ export function openPicker({ multi = true, onPick, title = 'Übung hinzufügen',
 
 export function openCustomForm({ ex = null, name = '', onSave } = {}) {
   const d = ex ? { ...ex } : { name, muscle: 'chest', equip: 'dumbbell', type: 'weight', uni: false };
-  const nameIn = h('input', { class: 'input', value: ex ? ex.de : name, placeholder: 'Name der Übung' });
+  const nameIn = h('input', { class: 'input', value: ex ? ex.en : name, placeholder: 'Exercise name' });
   const body = h('div', { class: 'form' },
     h('label', { class: 'field' }, h('span', null, 'Name'), nameIn),
-    h('label', { class: 'field' }, h('span', null, 'Muskelgruppe'), select(Object.entries(MUSCLES), d.muscle, (v) => (d.muscle = v))),
-    h('label', { class: 'field' }, h('span', null, 'Gerät'), select(Object.entries(EQUIP), d.equip, (v) => (d.equip = v))),
-    h('label', { class: 'field' }, h('span', null, 'Erfassung'), select(Object.entries(TYPES), d.type, (v) => (d.type = v))),
-    h('div', { class: 'field row' }, h('span', null, 'Standardmäßig unilateral'), toggle(d.uni, (v) => (d.uni = v), 'Unilateral')),
+    h('label', { class: 'field' }, h('span', null, 'Muscle group'), select(Object.entries(MUSCLES), d.muscle, (v) => (d.muscle = v))),
+    h('label', { class: 'field' }, h('span', null, 'Equipment'), select(Object.entries(EQUIP), d.equip, (v) => (d.equip = v))),
+    h('label', { class: 'field' }, h('span', null, 'Tracking'), select(Object.entries(TYPES), d.type, (v) => (d.type = v))),
+    h('div', { class: 'field row' }, h('span', null, 'Unilateral by default'), toggle(d.uni, (v) => (d.uni = v), 'Unilateral')),
     h('button', {
       class: 'btn primary block',
       onclick: async () => {
         const n = nameIn.value.trim();
-        if (!n) return toast('Bitte einen Namen eingeben.', { kind: 'error' });
+        if (!n) return toast('Please enter a name.', { kind: 'error' });
         const out = {
-          id: ex ? ex.id : `c-${slug(n) || 'uebung'}-${uid().slice(-4)}`,
+          id: ex ? ex.id : `c-${slug(n) || 'exercise'}-${uid().slice(-4)}`,
           en: n,
           de: n,
           muscle: d.muscle,
@@ -148,8 +148,8 @@ export function openCustomForm({ ex = null, name = '', onSave } = {}) {
         sh.close();
         onSave?.(out);
       },
-    }, ex ? 'Speichern' : 'Übung anlegen'),
+    }, ex ? 'Save' : 'Create exercise'),
   );
-  const sh = sheet({ title: ex ? 'Übung bearbeiten' : 'Eigene Übung', body });
+  const sh = sheet({ title: ex ? 'Edit exercise' : 'Custom exercise', body });
   if (!ex) setTimeout(() => nameIn.focus(), 60);
 }

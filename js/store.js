@@ -7,7 +7,6 @@ export const DEFAULT_SETTINGS = {
   uniMode: 'split', // 'split' = left/right logged separately, 'variant' = own variant, one value per set
   formula: 'epley',
   restDefault: 120,
-  nameLang: 'de',
   keepAwake: true,
   restSound: true,
   uniPref: {}, // exId -> last used unilateral switch

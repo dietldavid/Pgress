@@ -11,7 +11,7 @@ export function fmtNum(v, max = 1, min = 0) {
   const k = max + '|' + min;
   let nf = nfCache.get(k);
   if (!nf) {
-    nf = new Intl.NumberFormat('de-AT', { maximumFractionDigits: max, minimumFractionDigits: min });
+    nf = new Intl.NumberFormat('en-GB', { maximumFractionDigits: max, minimumFractionDigits: min });
     nfCache.set(k, nf);
   }
   return nf.format(v);
@@ -96,7 +96,7 @@ export function isoWeek(ts) {
   return 1 + Math.round(((d - week1) / DAY - 3 + ((week1.getDay() + 6) % 7)) / 7);
 }
 
-const df = (o) => new Intl.DateTimeFormat('de-AT', o);
+const df = (o) => new Intl.DateTimeFormat('en-GB', o);
 const DF = {
   date: df({ day: 'numeric', month: 'short', year: 'numeric' }),
   dateShort: df({ day: 'numeric', month: 'short' }),

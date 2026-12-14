@@ -26,10 +26,10 @@ const ROUTES = [
 ];
 const TABS = [
   ['train', 'Training', 'dumbbell'],
-  ['history', 'Verlauf', 'clock'],
-  ['exercises', 'Übungen', 'list'],
-  ['body', 'Körper', 'pulse'],
-  ['more', 'Mehr', 'sliders'],
+  ['history', 'History', 'clock'],
+  ['exercises', 'Exercises', 'list'],
+  ['body', 'Body', 'pulse'],
+  ['more', 'Settings', 'sliders'],
 ];
 const TAB_OF = { train: 'train', routine: 'train', workout: 'train', history: 'history', edit: 'history', exercises: 'exercises', exercise: 'exercises', body: 'body', more: 'more' };
 
@@ -61,7 +61,7 @@ function render(keep = false) {
     cleanup = route[1](appEl, ...m.slice(1)) || null;
   } catch (e) {
     console.error(e);
-    appEl.append(h('div', { class: 'card error' }, h('b', null, 'Da ist etwas schiefgelaufen.'), h('pre', null, String(e?.stack || e))));
+    appEl.append(h('div', { class: 'card error' }, h('b', null, 'Something went wrong.'), h('pre', null, String(e?.stack || e))));
   }
   tabbar.querySelectorAll('a').forEach((a) => a.classList.toggle('active', a.dataset.tab === TAB_OF[seg]));
   updateDock();
@@ -80,8 +80,8 @@ function updateDock() {
     kids.push(h('button', { class: 'dock-workout', onclick: () => go('/workout') },
       h('span', { class: 'pulse-dot' }),
       h('div', { class: 'grow' }, h('b', null, state.active.title || 'Workout'),
-        h('span', null, 'läuft · ', h('span', { 'data-since': state.active.start }, fmtClock((Date.now() - state.active.start) / 1000)))),
-      h('span', { class: 'dock-cta' }, 'Fortsetzen', icon('right', 16))));
+        h('span', null, 'in progress · ', h('span', { 'data-since': state.active.start }, fmtClock((Date.now() - state.active.start) / 1000)))),
+      h('span', { class: 'dock-cta' }, 'Resume', icon('right', 16))));
   }
   restEls = null;
   if (state.timer && (state.active || route === 'workout')) {
@@ -90,9 +90,9 @@ function updateDock() {
     restEls = { bar, time };
     kids.push(h('div', { class: 'rest-bar' }, bar,
       h('button', { class: 'rest-btn', onclick: () => timer.addRest(-15) }, '−15'),
-      h('div', { class: 'rest-time' }, h('span', null, 'Pause'), time),
+      h('div', { class: 'rest-time' }, h('span', null, 'Rest'), time),
       h('button', { class: 'rest-btn', onclick: () => timer.addRest(15) }, '+15'),
-      h('button', { class: 'rest-btn skip', onclick: () => timer.skipRest() }, 'Weiter')));
+      h('button', { class: 'rest-btn skip', onclick: () => timer.skipRest() }, 'Skip')));
     updateRest();
   }
   dock.replaceChildren(...kids);
@@ -146,7 +146,7 @@ function registerSW() {
   navigator.serviceWorker.register('./sw.js').catch((e) => console.warn('SW', e));
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     if (!hadController) return;
-    toast('Neue Version installiert', { sub: 'Tippen zum Neuladen', ms: 15000, iconName: 'info', onClick: () => location.reload() });
+    toast('New version installed', { sub: 'Tap to reload', ms: 15000, iconName: 'info', onClick: () => location.reload() });
   });
 }
 
@@ -155,7 +155,7 @@ async function main() {
   try {
     await store.init();
   } catch (e) {
-    appEl.append(h('div', { class: 'card error' }, h('b', null, 'Speicher konnte nicht geöffnet werden.'), h('p', null, String(e))));
+    appEl.append(h('div', { class: 'card error' }, h('b', null, 'Could not open storage.'), h('p', null, String(e))));
     return;
   }
   store.onChange(() => { updateDock(); updateWakeLock(); });

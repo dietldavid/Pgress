@@ -2,40 +2,40 @@
 import { compact } from './util.js';
 
 export const MUSCLES = {
-  chest: 'Brust',
-  back: 'Rücken',
-  lowerback: 'Unterer Rücken',
-  traps: 'Nacken',
-  shoulders: 'Schultern',
-  biceps: 'Bizeps',
-  triceps: 'Trizeps',
-  forearms: 'Unterarme',
-  abs: 'Bauch',
-  quads: 'Quadrizeps',
-  hamstrings: 'Beinbeuger',
-  glutes: 'Gesäß',
-  calves: 'Waden',
-  adductors: 'Adduktoren',
-  abductors: 'Abduktoren',
-  fullbody: 'Ganzkörper',
+  chest: 'Chest',
+  back: 'Back',
+  lowerback: 'Lower Back',
+  traps: 'Traps',
+  shoulders: 'Shoulders',
+  biceps: 'Biceps',
+  triceps: 'Triceps',
+  forearms: 'Forearms',
+  abs: 'Abs',
+  quads: 'Quads',
+  hamstrings: 'Hamstrings',
+  glutes: 'Glutes',
+  calves: 'Calves',
+  adductors: 'Adductors',
+  abductors: 'Abductors',
+  fullbody: 'Full Body',
   cardio: 'Cardio',
-  other: 'Sonstiges',
+  other: 'Other',
 };
 
 export const EQUIP = {
-  barbell: 'Langhantel',
-  dumbbell: 'Kurzhantel',
-  cable: 'Kabelzug',
-  machine: 'Maschine',
-  smith: 'Multipresse',
-  ezbar: 'SZ-Stange',
+  barbell: 'Barbell',
+  dumbbell: 'Dumbbell',
+  cable: 'Cable',
+  machine: 'Machine',
+  smith: 'Smith Machine',
+  ezbar: 'EZ Bar',
   trapbar: 'Trap Bar',
   kettlebell: 'Kettlebell',
-  plate: 'Hantelscheibe',
-  band: 'Widerstandsband',
-  bodyweight: 'Körpergewicht',
-  cardio: 'Cardio-Gerät',
-  other: 'Sonstiges',
+  plate: 'Plate',
+  band: 'Resistance Band',
+  bodyweight: 'Bodyweight',
+  cardio: 'Cardio Machine',
+  other: 'Other',
 };
 
 // English equipment words as they appear in Hevy titles, e.g. "Bench Press (Barbell)"
@@ -54,14 +54,14 @@ const EQUIP_EN = {
 };
 
 export const TYPES = {
-  weight: 'Gewicht × Wiederholungen',
-  bodyweight: 'Körpergewicht (+ Zusatzgewicht)',
-  assisted: 'Unterstützt (− Gewicht)',
-  duration: 'Dauer',
-  cardio: 'Distanz & Dauer',
+  weight: 'Weight × reps',
+  bodyweight: 'Bodyweight (+ added weight)',
+  assisted: 'Assisted (− weight)',
+  duration: 'Duration',
+  cardio: 'Distance & duration',
 };
 
-// [english, deutsch, muscle, equipment, type = 'weight', flags]  flags: 'u' = usually done unilaterally
+// [english (shown), german (search only), muscle, equipment, type = 'weight', flags]  flags: 'u' = usually done unilaterally
 const RAW = [
   // Brust
   ['Bench Press (Barbell)', 'Bankdrücken (Langhantel)', 'chest', 'barbell'],

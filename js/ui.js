@@ -94,7 +94,7 @@ export function toast(title, { sub = '', kind = 'info', ms = 2800, iconName, onC
 const openSheets = [];
 export function sheet({ title, body, full = false, onClose, actions, footer } = {}) {
   const backdrop = h('div', { class: 'sheet-backdrop' });
-  const closeBtn = h('button', { class: 'icon-btn', 'aria-label': 'Schließen', onclick: () => close() }, icon('x', 20));
+  const closeBtn = h('button', { class: 'icon-btn', 'aria-label': 'Close', onclick: () => close() }, icon('x', 20));
   const head = title != null ? h('div', { class: 'sheet-head' }, h('div', { class: 'sheet-title' }, title), actions, closeBtn) : null;
   const content = h('div', { class: 'sheet-body' }, body);
   const panel = h('div', { class: 'sheet' + (full ? ' full' : ''), role: 'dialog', 'aria-modal': 'true' }, h('div', { class: 'sheet-grip' }), head, content, footer);
@@ -133,7 +133,7 @@ export function actionSheet(title, items) {
           onclick: () => { result = it.value; sh.close(); },
         }, it.icon && icon(it.icon, 20), h('span', null, it.label), it.active && icon('check', 18))
       ),
-      h('button', { class: 'action-item cancel', onclick: () => sh.close() }, 'Abbrechen'),
+      h('button', { class: 'action-item cancel', onclick: () => sh.close() }, 'Cancel'),
     );
     const sh = sheet({ title, body: list, onClose: () => resolve(result) });
   });
@@ -145,7 +145,7 @@ export function confirmDialog(message, { ok = 'OK', danger = false, title = '' }
     const body = h('div', { class: 'dialog' },
       h('p', null, message),
       h('div', { class: 'btn-row' },
-        h('button', { class: 'btn secondary', onclick: () => sh.close() }, 'Abbrechen'),
+        h('button', { class: 'btn secondary', onclick: () => sh.close() }, 'Cancel'),
         h('button', { class: 'btn ' + (danger ? 'danger' : 'primary'), onclick: () => { result = true; sh.close(); } }, ok),
       ),
     );
@@ -153,7 +153,7 @@ export function confirmDialog(message, { ok = 'OK', danger = false, title = '' }
   });
 }
 
-export function promptDialog({ title, value = '', placeholder = '', inputmode, type = 'text', ok = 'Speichern' }) {
+export function promptDialog({ title, value = '', placeholder = '', inputmode, type = 'text', ok = 'Save' }) {
   return new Promise((resolve) => {
     let result = null;
     const input = h('input', { class: 'input', value, placeholder, inputmode, type });
@@ -161,7 +161,7 @@ export function promptDialog({ title, value = '', placeholder = '', inputmode, t
     input.addEventListener('keydown', (e) => e.key === 'Enter' && submit());
     const body = h('div', { class: 'dialog' }, input,
       h('div', { class: 'btn-row' },
-        h('button', { class: 'btn secondary', onclick: () => sh.close() }, 'Abbrechen'),
+        h('button', { class: 'btn secondary', onclick: () => sh.close() }, 'Cancel'),
         h('button', { class: 'btn primary', onclick: submit }, ok),
       ),
     );
@@ -204,7 +204,7 @@ export function select(options, current, onChange, cls = '') {
 
 export function pageHead(title, { back = false, right = null, sub = null } = {}) {
   return h('div', { class: 'page-head' + (back ? ' with-back' : '') },
-    back && h('button', { class: 'back-btn', onclick: () => (history.length > 1 ? history.back() : (location.hash = '#/train')) }, icon('back', 22), 'Zurück'),
+    back && h('button', { class: 'back-btn', onclick: () => (history.length > 1 ? history.back() : (location.hash = '#/train')) }, icon('back', 22), 'Back'),
     h('div', { class: 'page-title-wrap' }, h('h1', { class: back ? 'page-title small' : 'page-title' }, title), sub && h('div', { class: 'page-sub' }, sub)),
     h('div', { class: 'page-actions' }, right),
   );

@@ -43,7 +43,7 @@ function finish(notify) {
     if (state.settings.restSound) beep();
     haptic();
   }
-  toast('Pause vorbei', { sub: 'Weiter mit dem nächsten Satz.', kind: 'ok', iconName: 'timer' });
+  toast('Rest over', { sub: 'On to the next set.', kind: 'ok', iconName: 'timer' });
 }
 
 function tick() {
