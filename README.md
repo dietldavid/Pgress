@@ -1,0 +1,72 @@
+# Kraftlog
+
+Persönlicher Krafttraining-Tracker als Web-App (PWA) fürs iPhone. Läuft offline vom Home-Bildschirm, alle Daten bleiben auf dem Gerät (IndexedDB). Kein Build-Schritt, keine Abhängigkeiten.
+
+## Funktionen
+
+- ~190 Übungen (Langhantel, Kurzhantel, Kabel, Maschinen, Körpergewicht, Cardio) plus eigene Übungen
+- Workout-Logging wie in Hevy: Spalte „Vorher“, Platzhalter aus der letzten Session, Aufwärm-/Drop-/Versagenssätze
+- Unilateral-Schalter pro Übung; in den Einstellungen wählbar: **Links/Rechts getrennt** oder **eigene Variante**
+- PR-Hinweis (1RM, Gewicht, Satzvolumen bzw. Wiederholungen/Dauer/Distanz) und Hinweis „Mehr als letztes Mal“
+- Verlauf des geschätzten 1RM (Epley oder Brzycki) und weiterer Kennzahlen pro Übung, Bestwerte je Wiederholungszahl
+- Tab „Körper“: Körpergewicht aus Apple Health und Kraft übereinander (synchronisierte Graphen), Wochenvergleich, Auswertung des Zusammenhangs
+- Routinen, Pausentimer, Workouts nachtragen und bearbeiten
+- Import des Hevy-CSV-Exports, Backup als JSON
+
+## Aufs iPhone bringen (GitHub Pages)
+
+Eine PWA braucht HTTPS. Am einfachsten über GitHub Pages (kostenlos, Repository öffentlich; dort liegt nur der Code, deine Trainingsdaten bleiben auf dem iPhone).
+
+```bash
+cd ~/Projekte/kraftlog
+git init
+git add .
+git commit -m "Kraftlog: erster Prototyp"
+git branch -M main
+git remote add origin git@github.com:<dein-name>/kraftlog.git
+git push -u origin main
+```
+
+Dann auf GitHub: **Settings → Pages → Source: Deploy from a branch → main / (root)**. Nach ca. 1 Minute ist die App unter `https://<dein-name>.github.io/kraftlog/` erreichbar.
+
+Auf dem iPhone: die Adresse in **Safari** öffnen → Teilen → **Zum Home-Bildschirm**. Ab dann immer über das Icon starten (nicht über Safari, sonst ist es ein getrennter Speicher).
+
+## Updates ausrollen
+
+1. In `sw.js` die Konstante `VERSION` hochzählen (z. B. `kraftlog-v2`).
+2. Committen und pushen.
+3. In der App: Mehr → „Nach Update suchen“ (oder App neu öffnen) → Hinweis antippen → neu geladen.
+
+## Gewicht aus Apple Health
+
+Web-Apps dürfen Apple Health nicht direkt lesen. Ein Kurzbefehl kopiert die Gewichtsdaten in die Zwischenablage, Kraftlog liest sie ein (Körper → Health-Import). Die Schritt-für-Schritt-Anleitung steht in der App im Tab „Körper“. Erwartetes Format: eine Zeile pro Messung mit Datum und Gewicht, z. B. `2026-12-14T07:30:00+01:00;80,4`.
+
+## Hevy-Verlauf übernehmen
+
+In Hevy: Profil → Einstellungen → Daten exportieren → Workouts exportieren, die CSV in „Dateien“ sichern. In Kraftlog: Mehr → „Verlauf aus Hevy importieren“. Unbekannte Übungsnamen werden als eigene Übungen angelegt und lassen sich später mit einer Standardübung zusammenführen (Übung öffnen → ⋯).
+
+## Lokal testen
+
+```bash
+cd ~/Projekte/kraftlog
+python3 -m http.server 8000
+```
+
+Dann `http://localhost:8000` im Browser öffnen (Entwicklertools → Gerätemodus iPhone).
+
+## Grenzen des Prototyps
+
+- Der Pausentimer kann bei gesperrtem Bildschirm nicht klingeln (iOS pausiert Web-Apps). Beim Zurückkehren stimmt die Zeit wieder; „Bildschirm anlassen“ hilft.
+- Daten liegen nur auf dem Gerät. Regelmäßig ein Backup exportieren (Mehr → Backup exportieren).
+
+## Aufbau
+
+| Datei | Inhalt |
+|---|---|
+| `js/exercises.js` | Übungsbibliothek, Namensabgleich für den Hevy-Import |
+| `js/stats.js` | 1RM, PRs, Vergleich mit letzter Session, Kraftindex |
+| `js/importers.js` | Hevy-CSV, Health-Text, Backup |
+| `js/store.js` | IndexedDB-Speicher |
+| `js/chart.js` | SVG-Liniendiagramm mit Touch-Tooltip |
+| `js/views/*.js` | Bildschirme (Training, Workout, Verlauf, Übungen, Körper, Mehr) |
+| `sw.js` | Offline-Cache |
