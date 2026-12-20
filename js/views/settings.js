@@ -7,7 +7,7 @@ import { allExercises } from '../data.js';
 import { importHevyCSV, validateBackup } from '../importers.js';
 import { refresh, go } from '../nav.js';
 
-export const APP_VERSION = '0.4.0';
+export const APP_VERSION = '0.4.1';
 
 const row = (label, control, sub) =>
   h('div', { class: 'set-item' }, h('div', { class: 'grow' }, h('span', null, label), sub && h('small', null, sub)), control);
@@ -33,7 +33,7 @@ export function renderSettings(root) {
         'Can be changed per exercise during a workout'),
       row('Sound when rest ends', toggle(st.restSound, save('restSound'), 'Sound when rest ends'), 'Only while the app is open'),
       row('Sound in silent mode', toggle(st.restSoundLoud, save('restSoundLoud'), 'Sound in silent mode'), 'Plays even if the iPhone is muted; may pause your music'),
-      row('Test sound', h('button', { class: 'btn small', onclick: () => beep({ loud: state.settings.restSoundLoud }) }, 'Play')),
+      row('Test sound', h('button', { class: 'btn small', onclick: testSound }, 'Play')),
       row('Keep screen on', toggle(st.keepAwake, save('keepAwake'), 'Keep screen on'), 'While a workout is in progress'),
     ),
 
@@ -55,6 +55,12 @@ export function renderSettings(root) {
     ),
   );
   storageInfo(root);
+}
+
+async function testSound() {
+  const loud = state.settings.restSoundLoud;
+  if (!(await beep({ loud }))) toast('The browser blocked the sound', { kind: 'error', sub: 'Tap Play again.' });
+  else toast('Sound played', { sub: loud ? 'Heard nothing? Turn up the volume.' : 'Heard nothing? Turn up the volume or turn on “Sound in silent mode”.' });
 }
 
 function actionRow(ic, label, sub, onclick, danger = false) {

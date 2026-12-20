@@ -229,39 +229,74 @@ export function haptic() {
   } catch {}
 }
 
-// Browsers only let audio start inside a real tap, and iOS stops it again in the background.
-// So app.js calls this on every tap, not just on the first one.
-let audioCtx;
-export function unlockAudio() {
-  try {
-    audioCtx ||= new (window.AudioContext || window.webkitAudioContext)();
-    if (audioCtx.state !== 'running') return audioCtx.resume().catch(() => {});
-  } catch {}
+// Rest sound. Uses an <audio> element: Web Audio can go permanently silent in iOS home-screen apps
+// after they were in the background (WebKit bug 291892). The clips are generated here instead of being
+// loaded, because Safari needs range requests for audio files and the service worker cache has none.
+function wavUrl(seconds, sample) {
+  const rate = 22050;
+  const n = Math.round(seconds * rate);
+  const v = new DataView(new ArrayBuffer(44 + n * 2));
+  const text = (at, str) => [...str].forEach((c, k) => v.setUint8(at + k, c.charCodeAt(0)));
+  text(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); text(8, 'WAVEfmt ');
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+  text(36, 'data'); v.setUint32(40, n * 2, true);
+  for (let k = 0; k < n; k++) v.setInt16(44 + k * 2, Math.max(-1, Math.min(1, sample(k / rate))) * 32767, true);
+  return URL.createObjectURL(new Blob([v], { type: 'audio/wav' }));
 }
 
+const TONES = [[0, 880, 0.14], [0.18, 880, 0.14], [0.36, 1318, 0.34]]; // start, Hz, length
+const restTone = (t) => {
+  let y = 0;
+  for (const [at, hz, len] of TONES) {
+    const u = t - at;
+    if (u < 0 || u > len) continue;
+    const env = Math.min(1, u / 0.008) * (1 - u / len);
+    y += env * (0.75 * Math.sin(2 * Math.PI * hz * u) + 0.2 * Math.sin(6 * Math.PI * hz * u));
+  }
+  return y;
+};
+
+// 'transient' mixes with music but is muted by the iPhone's silent switch; 'playback' ignores the switch but may pause music.
 const audioSession = (type) => {
   try {
     if (navigator.audioSession) navigator.audioSession.type = type;
   } catch {}
 };
 
-// 'transient' mixes with music but is muted by the iPhone's silent switch; 'playback' ignores the switch but may pause music.
+let player = null;
+let unlocked = false;
+
+// iOS only lets an <audio> element play from a timer if it has played once during a real tap.
+// So the first tap plays a silent clip on the same element. Called on every tap until that worked.
+export function unlockAudio() {
+  if (unlocked) return;
+  try {
+    if (!player) {
+      player = new Audio();
+      player.silent = wavUrl(0.05, () => 0);
+      player.tone = wavUrl(0.75, restTone);
+    }
+    if (!player.paused) return;
+    audioSession('transient');
+    player.src = player.silent;
+    player.play().then(() => { unlocked = true; }, () => {});
+  } catch {}
+}
+
+// Resolves to true if the browser really started the sound.
 export async function beep({ loud = false } = {}) {
-  audioSession(loud ? 'playback' : 'transient');
-  await unlockAudio();
-  if (audioCtx?.state !== 'running') return;
-  const t0 = audioCtx.currentTime + 0.03;
-  for (const [at, freq, len] of [[0, 880, 0.14], [0.18, 880, 0.14], [0.36, 1318, 0.32]]) {
-    const o = audioCtx.createOscillator();
-    const g = audioCtx.createGain();
-    o.type = 'triangle';
-    o.frequency.value = freq;
-    g.gain.setValueAtTime(0.0001, t0 + at);
-    g.gain.exponentialRampToValueAtTime(0.7, t0 + at + 0.015);
-    g.gain.exponentialRampToValueAtTime(0.0001, t0 + at + len);
-    o.connect(g).connect(audioCtx.destination);
-    o.start(t0 + at);
-    o.stop(t0 + at + len + 0.02);
+  try {
+    if (!player) unlockAudio();
+    audioSession(loud ? 'playback' : 'transient');
+    player.src = player.tone;
+    await player.play();
+    unlocked = true;
+    if (loud) player.onended = () => { player.onended = null; audioSession('transient'); };
+    return true;
+  } catch (e) {
+    console.warn('Rest sound', e);
+    unlocked = false;
+    return false;
   }
-  if (loud) setTimeout(() => audioSession('transient'), 1200);
 }

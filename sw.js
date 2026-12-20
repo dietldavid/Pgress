@@ -1,5 +1,5 @@
 // Offline cache. Bump VERSION with every deploy so phones pick up the new files.
-const VERSION = 'pgress-v5';
+const VERSION = 'pgress-v6';
 const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
   'js/app.js', 'js/store.js', 'js/data.js', 'js/stats.js', 'js/util.js', 'js/ui.js', 'js/chart.js',
