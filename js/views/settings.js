@@ -1,13 +1,14 @@
 // Settings tab (#/more): settings, Hevy import, backup, app info.
 import { state } from '../store.js';
 import * as store from '../store.js';
-import { h, icon, pageHead, seg, select, toggle, toast, confirmDialog, sheet, beep } from '../ui.js';
+import { h, icon, pageHead, seg, select, toggle, toast, confirmDialog, sheet } from '../ui.js';
+import { SOUNDS, soundById, playSound } from '../sounds.js';
 import { fmtNum, fmtClock } from '../util.js';
 import { allExercises } from '../data.js';
 import { importHevyCSV, validateBackup } from '../importers.js';
 import { refresh, go } from '../nav.js';
 
-export const APP_VERSION = '0.4.1';
+export const APP_VERSION = '0.5.0';
 
 const row = (label, control, sub) =>
   h('div', { class: 'set-item' }, h('div', { class: 'grow' }, h('span', null, label), sub && h('small', null, sub)), control);
@@ -32,8 +33,8 @@ export function renderSettings(root) {
       row('Default rest time', select([0, 45, 60, 90, 120, 150, 180, 240, 300].map((s) => [s, s ? `${fmtClock(s)} min` : 'Off']), st.restDefault, (v) => store.setSetting('restDefault', +v), 'small'),
         'Can be changed per exercise during a workout'),
       row('Sound when rest ends', toggle(st.restSound, save('restSound'), 'Sound when rest ends'), 'Only while the app is open'),
+      actionRow('play', 'Rest sound', soundById(st.restSoundId).name, pickSound),
       row('Sound in silent mode', toggle(st.restSoundLoud, save('restSoundLoud'), 'Sound in silent mode'), 'Plays even if the iPhone is muted; may pause your music'),
-      row('Test sound', h('button', { class: 'btn small', onclick: testSound }, 'Play')),
       row('Keep screen on', toggle(st.keepAwake, save('keepAwake'), 'Keep screen on'), 'While a workout is in progress'),
     ),
 
@@ -57,10 +58,26 @@ export function renderSettings(root) {
   storageInfo(root);
 }
 
-async function testSound() {
-  const loud = state.settings.restSoundLoud;
-  if (!(await beep({ loud }))) toast('The browser blocked the sound', { kind: 'error', sub: 'Tap Play again.' });
-  else toast('Sound played', { sub: loud ? 'Heard nothing? Turn up the volume.' : 'Heard nothing? Turn up the volume or turn on “Sound in silent mode”.' });
+// Tapping a sound plays and selects it; the sheet stays open so they can be compared.
+function pickSound() {
+  const list = h('div', { class: 'action-list' });
+  const draw = () => list.replaceChildren(...SOUNDS.map((snd) => {
+    const on = snd.id === soundById(state.settings.restSoundId).id;
+    return h('button', { class: 'action-item' + (on ? ' active' : ''), 'aria-pressed': String(on), onclick: () => choose(snd.id) },
+      icon('play', 20), h('span', null, snd.name), on && icon('check', 18));
+  }));
+  async function choose(id) {
+    const started = playSound(id, { loud: state.settings.restSoundLoud });
+    store.setSetting('restSoundId', id);
+    draw();
+    if (!(await started)) toast('The browser blocked the sound', { kind: 'error', sub: 'Tap it again.' });
+  }
+  draw();
+  sheet({
+    title: 'Rest sound',
+    body: [list, h('p', { class: 'hint' }, state.settings.restSoundLoud ? 'Nothing to hear? Turn up the volume.' : 'Nothing to hear? Turn up the volume or turn on “Sound in silent mode”.')],
+    onClose: refresh,
+  });
 }
 
 function actionRow(ic, label, sub, onclick, danger = false) {

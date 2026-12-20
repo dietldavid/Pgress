@@ -1,6 +1,7 @@
 // Rest timer. Stores the end time (not a countdown) so it survives the app being suspended or reloaded.
 import { state, saveTimer } from './store.js';
-import { beep, haptic, toast } from './ui.js';
+import { haptic, toast } from './ui.js';
+import { playSound } from './sounds.js';
 
 const subs = new Set();
 export const onTimer = (fn) => subs.add(fn);
@@ -40,7 +41,7 @@ function finish(notify) {
   emit();
   if (!notify) return;
   if (late < 4000) {
-    if (state.settings.restSound) beep({ loud: state.settings.restSoundLoud });
+    if (state.settings.restSound) playSound(state.settings.restSoundId, { loud: state.settings.restSoundLoud });
     haptic();
   }
   toast('Rest over', { sub: 'On to the next set.', kind: 'ok', iconName: 'timer' });

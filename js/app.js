@@ -1,7 +1,8 @@
 // Entry point: router, tab bar, dock (running workout + rest timer), wake lock, service worker.
 import * as store from './store.js';
 import { state } from './store.js';
-import { h, icon, closeAllSheets, toast, unlockAudio } from './ui.js';
+import { h, icon, closeAllSheets, toast } from './ui.js';
+import { unlockAudio } from './sounds.js';
 import { fmtClock } from './util.js';
 import * as timer from './timer.js';
 import { go, setRefresher } from './nav.js';

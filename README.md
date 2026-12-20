@@ -11,7 +11,7 @@ Persönlicher Krafttraining-Tracker als Web-App (PWA) fürs iPhone. Oberfläche 
 - Notizen: pro Satz („Set note“ unter dem zuletzt abgehakten Satz oder Satznummer antippen), pro Session (Feld direkt an der Übung) und ein angehefteter Notizblock pro Übung. Die Notizen vom letzten Training stehen beim nächsten Training direkt an der Übung bzw. am passenden Satz.
 - Verlauf des geschätzten 1RM (Epley oder Brzycki) und weiterer Kennzahlen pro Übung, Bestwerte je Wiederholungszahl
 - Tab „Body“: Körpergewicht aus Apple Health und Kraft übereinander (synchronisierte Graphen), Wochenvergleich, Auswertung des Zusammenhangs
-- Pausentimer mit Signalton (Einstellungen: auch im Lautlos-Modus, Testton)
+- Pausentimer mit Signalton (Einstellungen: mehrere Klänge zur Auswahl, auch im Lautlos-Modus)
 - Fortschritt schon im laufenden Workout: Jeder abgehakte Satz fließt sofort in den Übungsgraphen ein, dazu Vergleich mit dem letzten Mal direkt an der Übung
 - Übungen per Ziehen umsortieren (Griff neben dem Übungsnamen), im Workout und in Routinen
 - Routinen, Workouts nachtragen und bearbeiten
@@ -68,6 +68,7 @@ Dann `http://localhost:8000` im Browser öffnen (Entwicklertools → Gerätemodu
 | `js/importers.js` | Hevy-CSV, Health-Text, Backup |
 | `js/store.js` | IndexedDB-Speicher |
 | `js/reorder.js` | Sortierliste zum Ziehen |
+| `js/sounds.js` | Klänge für das Pausenende |
 | `js/chart.js` | SVG-Liniendiagramm mit Touch-Tooltip |
 | `js/views/*.js` | Bildschirme (Workout, Verlauf, Übungen, Körper, Einstellungen) |
 | `sw.js` | Offline-Cache |

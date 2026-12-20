@@ -244,6 +244,7 @@ body[data-route='workout'] #dock { bottom: var(--sab); }
 .action-list { display: flex; flex-direction: column; background: var(--surface-2); border-radius: 14px; overflow: hidden; }
 .action-item { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 16px; text-align: left; border-bottom: 1px solid var(--line); font-size: 17px; }
 .action-item span { flex: 1; }
+.action-item .icon { flex: none; }
 .action-item:last-child { border-bottom: 0; }
 .action-item.active { color: var(--accent); }
 .action-item.danger { color: var(--danger-text); }
