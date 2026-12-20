@@ -4,10 +4,11 @@ import * as store from '../store.js';
 import { h, icon, toast, actionSheet, confirmDialog, promptDialog, sheet, haptic, toggle, empty } from '../ui.js';
 import { uid, fmtNum, parseNum, fmtClock, fmtDurHuman, fmtDateShort, fmtWeekday } from '../util.js';
 import { getEx, exName, ctx, sessionsFor } from '../data.js';
-import { evaluateEntry, entryKey, isSplit, isWork, workoutTotals, REPS_TYPES, repsOf, sessionStats } from '../stats.js';
+import { evaluateEntry, entryKey, isSplit, isWork, workoutTotals, REPS_TYPES, repsOf, sessionStats, fmtMetric } from '../stats.js';
 import { setLabels, setText, prevText, prText, prShort, inputVal } from '../format.js';
 import { openPicker } from '../picker.js';
-import { openNotepad, pinOf } from '../notes.js';
+import { openNotepad, pinOf, lastNotes } from '../notes.js';
+import { openReorder } from '../reorder.js';
 import { startRest, skipRest } from '../timer.js';
 import { go } from '../nav.js';
 
@@ -125,11 +126,17 @@ export function renderEditWorkout(root, id) {
   return mountEditor(root, draft, { mode: 'edit', key: id });
 }
 
+function growNote(area) {
+  area.style.height = 'auto';
+  area.style.height = area.scrollHeight + 2 + 'px';
+}
+
 const toLocalInput = (ts) => new Date(ts - new Date(ts).getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 
 function mountEditor(root, draft, opts) {
   const active = opts.mode === 'active';
   const cards = new Map();
+  const refreshers = new Map(); // entry.uid -> updates badges and progress in place, so inputs keep the focus
   const summary = h('div', { class: 'wk-summary' });
 
   function persist() {
@@ -199,6 +206,7 @@ function mountEditor(root, draft, opts) {
 
   function renderList() {
     cards.clear();
+    refreshers.clear();
     list.replaceChildren(...draft.exercises.map(buildCard));
     if (!draft.exercises.length) list.append(empty('No exercises yet', 'Add your first exercise below.'));
     updateSummary();
@@ -213,6 +221,12 @@ function mountEditor(root, draft, opts) {
     updateSummary();
   }
 
+  // Values of a checked-off set changed. Later sets and cards with the same exercise depend on it too.
+  function refreshResults(entry) {
+    const key = entryKey(entry);
+    draft.exercises.filter((e) => entryKey(e) === key).forEach((e) => refreshers.get(e.uid)?.());
+  }
+
   function evaluate(entry) {
     const ex = getEx(entry.exId);
     const key = entryKey(entry);
@@ -220,6 +234,30 @@ function mountEditor(root, draft, opts) {
     const idx = draft.exercises.indexOf(entry);
     const priorSets = draft.exercises.slice(0, idx).filter((e) => entryKey(e) === key).flatMap((e) => e.sets);
     return { sessions, evals: evaluateEntry(entry, ex, { sessionsBefore: sessions, priorSets, ctx: ctx(), ts: draft.start }) };
+  }
+
+  // Today's best against the best of the previous session. Filled as soon as one set is checked off.
+  function drawProgress(entry, box, sessions) {
+    const ex = getEx(entry.exId);
+    const prev = sessions.at(-1);
+    const now = sessionStats({ ...entry, sets: entry.sets.filter((s) => s.done) }, ex, ctx(), draft.start);
+    box.hidden = !prev || !now.sets;
+    if (box.hidden) return;
+    const then = sessionStats(prev.entry, ex, ctx(), prev.start);
+    const sides = Object.keys(now.sides);
+    const metric = ['e1rm', 'reps', 'dist', 'dur'].find((k) => sides.some((s) => now.sides[s][k] > 0 && then.sides[s][k] > 0));
+    box.hidden = !metric;
+    if (box.hidden) return;
+    const diff = sides.map((s) => now.sides[s][metric] - then.sides[s][metric]);
+    const up = diff.some((d) => d > 0.05) && diff.every((d) => d > -0.05);
+    const text = (st) => sides.map((s) => (s === 'all' ? '' : s + ' ') + fmtMetric(metric, st.sides[s][metric])).join(' · ');
+    box.className = 'ex-progress' + (up ? ' up' : '');
+    box.replaceChildren(
+      icon(up ? 'up' : 'pulse', 18),
+      h('span', { class: 'grow' },
+        h('b', null, `${{ e1rm: '1RM today', reps: 'Most reps today', dist: 'Distance today', dur: 'Longest today' }[metric]}: ${text(now)}`),
+        h('small', null, `Last time: ${text(then)}`)),
+      h('span', { class: 'ex-progress-link' }, 'Graph'), icon('right', 16));
   }
 
   function buildCard(entry) {
@@ -233,7 +271,6 @@ function mountEditor(root, draft, opts) {
     const grid = split ? 'g-split' : ex.type === 'duration' ? 'g-dur' : ex.type === 'cardio' ? 'g-cardio' : 'g-reps';
 
     let lastInfo;
-    const lastNote = prevSess?.entry.note?.trim();
     if (prevSess) {
       const ps = sessionStats(prevSess.entry, ex, ctx(), prevSess.start);
       const best = Object.values(ps.sides)[0]?.bestSet;
@@ -241,6 +278,9 @@ function mountEditor(root, draft, opts) {
     } else {
       lastInfo = 'New for you: PRs and comparisons start from your next session.';
     }
+
+    const progress = h('button', { class: 'ex-progress', onclick: () => go('/exercise/' + encodeURIComponent(entry.exId)) });
+    drawProgress(entry, progress, sessions);
 
     const kgHead = ex.type === 'bodyweight' ? '+KG' : ex.type === 'assisted' ? '−KG' : 'KG';
     const headRow = h('div', { class: `set-row head ${grid}` },
@@ -251,16 +291,34 @@ function mountEditor(root, draft, opts) {
         : [h('span', null, kgHead), h('span', null, 'Reps')]),
       h('span', { class: 'center' }, icon('check', 16)));
 
+    const lastDone = active ? entry.sets.findLastIndex((s) => s.done) : -1;
+    const badgeDrawers = [];
     const rows = entry.sets.map((set, i) => {
       const ev = evals[i];
       let hint = ev.prev;
       if (!hint) for (let j = i - 1; j >= 0 && !hint; j--) if (hasValue(entry.sets[j])) hint = entry.sets[j];
-      return buildRow(entry, ex, set, labels[i], ev, hint, grid, split);
+      return buildRow(entry, ex, set, labels[i], ev, hint, grid, split, i === lastDone, badgeDrawers);
     });
+
+    // Last notes; set notes that already appear next to their matching set are not repeated.
+    const last = lastNotes(entry.exId, draft.start, draft.id);
+    const inline = new Set(evals.map((ev) => ev.prev));
+    const lastSets = last ? last.sets.filter((s) => !inline.has(s.set)) : [];
+    const lastBox = last && (last.note || lastSets.length > 0) && h('button', { class: 'last-note', onclick: () => notepad(entry) },
+      h('span', { class: 'last-note-head' }, icon('note', 14), `${last.wid === prevSess?.wid ? 'Note from last time' : 'Last note'} · ${fmtDateShort(last.start)}`),
+      last.note && h('span', { class: 'last-note-text' }, last.note),
+      ...lastSets.map((s) => h('span', { class: 'last-note-text' }, h('b', null, `Set ${s.label}: `), s.text)));
+
+    const noteArea = h('textarea', {
+      class: 'input note', rows: 1, placeholder: 'Add a note …', 'aria-label': 'Note for this session',
+      oninput: () => { entry.note = noteArea.value; growNote(noteArea); persist(); },
+    }, entry.note || '');
+    requestAnimationFrame(() => growNote(noteArea));
 
     const card = h('section', { class: 'card ex-card' },
       h('div', { class: 'ex-head' },
         h('button', { class: 'ex-name', onclick: () => go('/exercise/' + encodeURIComponent(entry.exId)) }, exName(ex)),
+        draft.exercises.length > 1 && h('button', { class: 'icon-btn', 'aria-label': 'Reorder exercises', onclick: () => reorder(entry) }, icon('grip', 22)),
         h('button', { class: 'icon-btn', 'aria-label': 'Options', onclick: () => exMenu(entry) }, icon('more', 22))),
       h('div', { class: 'ex-meta' },
         ex.type !== 'cardio' && h('div', { class: 'uni-toggle' }, h('span', null, split ? 'Unilateral (L/R)' : 'Unilateral'), toggle(entry.uni, (v) => toggleUni(entry, v), 'Unilateral')),
@@ -269,19 +327,22 @@ function mountEditor(root, draft, opts) {
         entry.target && h('span', { class: 'chip ghost' }, `Target ${entry.target} reps`)),
       pinOf(entry.exId) && h('button', { class: 'pin-note', onclick: () => notepad(entry) }, icon('pin', 16), h('span', null, pinOf(entry.exId))),
       h('div', { class: 'ex-last' }, lastInfo),
-      lastNote && h('div', { class: 'ex-last-note' }, icon('note', 14), h('span', null, lastNote)),
-      (entry.note || entry.noteOpen) && h('textarea', {
-        class: 'input note', rows: 1, placeholder: 'Note for this session',
-        oninput: (e) => { entry.note = e.target.value; persist(); },
-      }, entry.note || ''),
+      active && progress,
+      lastBox,
+      noteArea,
       headRow,
       ...rows,
       h('button', { class: 'add-set', onclick: () => addSet(entry) }, icon('plus', 18), 'Add set'));
     cards.set(entry.uid, card);
+    refreshers.set(entry.uid, () => {
+      const now = evaluate(entry).evals;
+      badgeDrawers.forEach((draw, i) => draw(now[i]));
+      drawProgress(entry, progress, sessions);
+    });
     return card;
   }
 
-  function buildRow(entry, ex, set, label, ev, hint, grid, split) {
+  function buildRow(entry, ex, set, label, ev, hint, grid, split, quickNote, badgeDrawers) {
     const ph = (v) => (v == null ? '' : inputVal(v));
     const numInput = (field, placeholder, aria, mode = 'decimal') => {
       const inp = h('input', {
@@ -290,6 +351,7 @@ function mountEditor(root, draft, opts) {
         oninput: () => {
           set[field] = parseNum(inp.value);
           persist();
+          if (set.done) refreshResults(entry);
         },
       });
       return inp;
@@ -305,6 +367,7 @@ function mountEditor(root, draft, opts) {
           const m = parseNum(minIn.value);
           set.dur = m == null ? null : Math.round(m * 60);
           persist();
+          if (set.done) refreshResults(entry);
         },
       });
       inputs = [numInput('dist', ph(hint?.dist), 'Distance in km'), minIn];
@@ -327,10 +390,20 @@ function mountEditor(root, draft, opts) {
       ...inputs,
       h('button', { class: 'check', 'aria-label': set.done ? 'Mark set as not done' : 'Mark set as done', onclick: () => toggleDone(entry, set, hint) }, icon('check', 20)),
     );
-    const badges = [];
-    if (ev.pr.length) badges.push(h('span', { class: 'badge pr' }, icon('trophy', 14), 'PR · ' + prShort(ev.pr)));
-    if (ev.cmp?.dir === 'up') badges.push(h('span', { class: 'badge up' }, icon('up', 14), `${ev.cmp.text} vs. last time`));
-    if (badges.length) row.append(h('div', { class: 'set-badges' }, badges));
+    const badgeBox = h('div', { class: 'set-badges' });
+    const drawBadges = (res) => {
+      const badges = [];
+      if (res.pr.length) badges.push(h('span', { class: 'badge pr' }, icon('trophy', 14), 'PR · ' + prShort(res.pr)));
+      if (res.cmp?.dir === 'up') badges.push(h('span', { class: 'badge up' }, icon('up', 14), `${res.cmp.text} vs. last time`));
+      if (quickNote && !set.note && !set.noteOpen) {
+        badges.push(h('button', { class: 'add-note', onclick: () => editSetNote(entry, set) }, icon('note', 14), 'Set note'));
+      }
+      badgeBox.replaceChildren(...badges);
+      badgeBox.hidden = !badges.length;
+    };
+    drawBadges(ev);
+    badgeDrawers.push(drawBadges);
+    row.append(badgeBox);
     const prevNote = ev.prev?.note?.trim();
     if (prevNote || set.note || set.noteOpen) {
       const notes = h('div', { class: 'set-notes' });
@@ -481,12 +554,20 @@ function mountEditor(root, draft, opts) {
     rerenderCard(entry);
   }
 
+  function reorder(entry) {
+    openReorder(draft.exercises, {
+      label: (e) => exName(e.exId),
+      current: entry,
+      onChange: () => { persist(); renderList(); },
+      onClose: () => cards.get(entry.uid)?.scrollIntoView({ block: 'nearest' }),
+    });
+  }
+
   async function exMenu(entry) {
     const i = draft.exercises.indexOf(entry);
     const n = draft.exercises.length;
     const v = await actionSheet(exName(entry.exId), [
       { label: 'Notepad', value: 'pad', icon: 'note' },
-      { label: entry.noteOpen || entry.note ? 'Edit session note' : 'Add session note', value: 'note', icon: 'edit' },
       active && { label: 'Rest time', value: 'rest', icon: 'timer' },
       { label: 'Replace exercise', value: 'replace', icon: 'list' },
       i > 0 && { label: 'Move up', value: 'up', icon: 'up' },
@@ -495,12 +576,6 @@ function mountEditor(root, draft, opts) {
       { label: 'Remove exercise', value: 'remove', danger: true, icon: 'trash' },
     ]);
     if (!v) return;
-    if (v === 'note') {
-      entry.noteOpen = true;
-      rerenderCard(entry);
-      cards.get(entry.uid)?.querySelector('textarea')?.focus();
-      return;
-    }
     if (v === 'pad') return notepad(entry);
     if (v === 'rest') return pickRest(entry);
     if (v === 'detail') return go('/exercise/' + encodeURIComponent(entry.exId));

@@ -9,6 +9,7 @@ export const DEFAULT_SETTINGS = {
   restDefault: 120,
   keepAwake: true,
   restSound: true,
+  restSoundLoud: false, // also play when the iPhone is in silent mode
   uniPref: {}, // exId -> last used unilateral switch
   restPref: {}, // exId -> rest seconds
 };

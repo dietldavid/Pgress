@@ -61,6 +61,7 @@ const ICONS = {
   scale: '<rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M8 10a5 5 0 0 1 8 0M12 10.5l1.5-2"/>',
   uni: '<path d="M8 4v16M16 4v16" opacity=".35"/><path d="M8 4v16"/>',
   note: '<path d="M6 3.5h8.5L19 8v12.5H6z"/><path d="M14 3.5V8h5M9 12.5h7M9 16.5h4.5"/>',
+  grip: '<path d="M4 9h16M4 15h16"/>',
   pin: '<path d="M9 3.5h6l-1 5.5 3.5 3.5h-11L10 9z"/><path d="M12 12.5V21"/>',
 };
 
@@ -228,29 +229,39 @@ export function haptic() {
   } catch {}
 }
 
+// Browsers only let audio start inside a real tap, and iOS stops it again in the background.
+// So app.js calls this on every tap, not just on the first one.
 let audioCtx;
 export function unlockAudio() {
   try {
     audioCtx ||= new (window.AudioContext || window.webkitAudioContext)();
-    if (audioCtx.state === 'suspended') audioCtx.resume();
+    if (audioCtx.state !== 'running') return audioCtx.resume().catch(() => {});
   } catch {}
 }
-export function beep() {
+
+const audioSession = (type) => {
   try {
-    if (navigator.audioSession) navigator.audioSession.type = 'transient';
-    unlockAudio();
-    const t0 = audioCtx.currentTime;
-    for (const [i, f] of [[0, 880], [0.18, 1175]]) {
-      const o = audioCtx.createOscillator();
-      const g = audioCtx.createGain();
-      o.frequency.value = f;
-      o.type = 'sine';
-      g.gain.setValueAtTime(0.0001, t0 + i);
-      g.gain.exponentialRampToValueAtTime(0.35, t0 + i + 0.02);
-      g.gain.exponentialRampToValueAtTime(0.0001, t0 + i + 0.16);
-      o.connect(g).connect(audioCtx.destination);
-      o.start(t0 + i);
-      o.stop(t0 + i + 0.18);
-    }
+    if (navigator.audioSession) navigator.audioSession.type = type;
   } catch {}
+};
+
+// 'transient' mixes with music but is muted by the iPhone's silent switch; 'playback' ignores the switch but may pause music.
+export async function beep({ loud = false } = {}) {
+  audioSession(loud ? 'playback' : 'transient');
+  await unlockAudio();
+  if (audioCtx?.state !== 'running') return;
+  const t0 = audioCtx.currentTime + 0.03;
+  for (const [at, freq, len] of [[0, 880, 0.14], [0.18, 880, 0.14], [0.36, 1318, 0.32]]) {
+    const o = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    o.type = 'triangle';
+    o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, t0 + at);
+    g.gain.exponentialRampToValueAtTime(0.7, t0 + at + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + at + len);
+    o.connect(g).connect(audioCtx.destination);
+    o.start(t0 + at);
+    o.stop(t0 + at + len + 0.02);
+  }
+  if (loud) setTimeout(() => audioSession('transient'), 1200);
 }

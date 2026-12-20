@@ -160,7 +160,7 @@ async function main() {
   }
   store.onChange(() => { updateDock(); updateWakeLock(); });
   timer.ensureTick();
-  document.addEventListener('pointerdown', unlockAudio, { once: true, capture: true });
+  for (const ev of ['pointerup', 'click']) document.addEventListener(ev, () => { unlockAudio(); }, { capture: true, passive: true });
   window.addEventListener('hashchange', () => render());
   render();
   registerSW();

@@ -3,7 +3,7 @@ import { state } from '../store.js';
 import * as store from '../store.js';
 import { h, icon, pageHead, empty, seg, actionSheet, confirmDialog, toast } from '../ui.js';
 import { fmtNum, fmtKg, fmtClock, fmtDate, fmtDateShort, normalize, DAY } from '../util.js';
-import { exName, getEx, ctx, index, keysForExercise, usageCounts, allExercises, bwAt } from '../data.js';
+import { exName, getEx, ctx, keysForExercise, usageCounts, allExercises, bwAt, sessionsWithLive } from '../data.js';
 import { exerciseSeries, exerciseRecords, isSplit, SESSION_METRICS } from '../stats.js';
 import { setText } from '../format.js';
 import { lineChart, COLORS } from '../chart.js';
@@ -75,7 +75,7 @@ export function renderExerciseDetail(root, rawId) {
   const ds = detailState.get(id) || {};
   detailState.set(id, ds);
   if (!ds.variant || !keys.includes(ds.variant)) {
-    const latest = keys.map((k) => ({ k, t: index().get(k).at(-1).start })).sort((a, b) => b.t - a.t)[0];
+    const latest = keys.map((k) => ({ k, t: sessionsWithLive(k).at(-1).start })).sort((a, b) => b.t - a.t)[0];
     ds.variant = latest?.k || id + (ex.uni ? '|u' : '');
   }
   const metrics = METRICS[ex.type] || METRICS.weight;
@@ -89,7 +89,7 @@ export function renderExerciseDetail(root, rawId) {
   if (keys.length > 1) {
     root.append(seg([[id, 'Bilateral'], [id + '|u', 'Unilateral']], ds.variant, (v) => { ds.variant = v; refresh(); }, 'full'));
   }
-  const sessions = index().get(ds.variant) || [];
+  const sessions = sessionsWithLive(ds.variant);
   if (!sessions.length) {
     root.append(empty('Not trained yet', 'Once you check off this exercise in a workout, you’ll see your history, the 1RM chart and your records here.'));
     return;
@@ -115,7 +115,7 @@ export function renderExerciseDetail(root, rawId) {
       h('div', { class: 'chart-head' },
         h('div', null, h('div', { class: 'muted small' }, METRIC_TITLE[ds.metric]),
           h('div', { class: 'hero-sm' }, list.length > 1 ? list.map((s) => `${s.name[0]} ${fmt(s.points.at(-1).y)}`).join(' · ') : last ? fmt(last.y) : '–')),
-        last && h('div', { class: 'muted small right' }, 'latest', h('br'), fmtDateShort(last.x))),
+        last && h('div', { class: 'muted small right' }, sessions.at(-1).live && last.x === sessions.at(-1).start ? h('span', { class: 'live-tag' }, 'in progress') : 'latest', h('br'), fmtDateShort(last.x))),
       lineChart(list, {
         height: 200,
         yFmt: fmt,
@@ -176,8 +176,8 @@ export function renderExerciseDetail(root, rawId) {
   function add(k) {
     for (const sess of recent.slice(n, n + k)) {
       const sets = sess.entry.sets.filter((s) => s.type !== 'w');
-      listEl.append(h('button', { class: 'card sess', onclick: () => go('/history/' + sess.wid) },
-        h('div', { class: 'sess-head' }, h('b', null, fmtDate(sess.start)), h('span', { class: 'muted small' }, sess.title)),
+      listEl.append(h('button', { class: 'card sess', onclick: () => go(sess.live ? '/workout' : '/history/' + sess.wid) },
+        h('div', { class: 'sess-head' }, h('b', null, fmtDate(sess.start)), sess.live ? h('span', { class: 'small live-tag' }, 'in progress') : h('span', { class: 'muted small' }, sess.title)),
         h('div', { class: 'sess-sets' }, sets.map((s) => h('span', null, setText(s, ex, split)))),
         sess.entry.note && h('div', { class: 'ex-last-note' }, icon('note', 13), h('span', null, sess.entry.note)),
         sess.entry.sets.filter((s) => s.note).map((s) => h('div', { class: 'ex-last-note' }, icon('note', 13), h('span', null, `${setText(s, ex, split)}: ${s.note}`)))));

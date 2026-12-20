@@ -10,6 +10,16 @@ import { go } from './nav.js';
 
 export const pinOf = (exId) => state.pins[exId]?.text || '';
 
+function notesOfEntry(e, ex) {
+  const split = isSplit(e, ex, state.settings);
+  const labels = setLabels(e.sets);
+  const sets = e.sets
+    .map((s, i) => (s.note?.trim() ? { set: s, label: labels[i], type: s.type, text: s.note.trim(), value: s.done ? setText(s, ex, split) : '' } : null))
+    .filter(Boolean);
+  const note = e.note?.trim() || '';
+  return note || sets.length ? { note, sets } : null;
+}
+
 // Sessions of this exercise that contain notes, newest first. The running workout comes first.
 export function noteHistory(exId) {
   const ex = getEx(exId);
@@ -18,16 +28,24 @@ export function noteHistory(exId) {
   for (const w of list) {
     for (const e of w.exercises) {
       if (e.exId !== exId) continue;
-      const split = isSplit(e, ex, state.settings);
-      const labels = setLabels(e.sets);
-      const sets = e.sets
-        .map((s, i) => (s.note?.trim() ? { label: labels[i], type: s.type, text: s.note.trim(), value: s.done ? setText(s, ex, split) : '' } : null))
-        .filter(Boolean);
-      const note = e.note?.trim() || '';
-      if (note || sets.length) out.push({ wid: w.id, start: w.start, title: w.title, live: !!w.live, note, sets });
+      const n = notesOfEntry(e, ex);
+      if (n) out.push({ wid: w.id, start: w.start, title: w.title, live: !!w.live, ...n });
     }
   }
   return out;
+}
+
+// Notes from the most recent saved session of this exercise that has any.
+export function lastNotes(exId, beforeTs, excludeId) {
+  const ex = getEx(exId);
+  for (const w of state.workouts) {
+    if (w.start >= beforeTs || w.id === excludeId) continue;
+    const found = w.exercises.filter((e) => e.exId === exId).map((e) => notesOfEntry(e, ex)).filter(Boolean);
+    if (found.length) {
+      return { wid: w.id, start: w.start, note: found.map((n) => n.note).filter(Boolean).join('\n'), sets: found.flatMap((n) => n.sets) };
+    }
+  }
+  return null;
 }
 
 // Small block for one session's notes, shared by the notepad sheet and the exercise page.
@@ -91,7 +109,7 @@ export function openNotepad(exId, { onClose } = {}) {
         h('div', { class: 'np-label' }, icon('note', 16), 'From your sessions', items.length > 0 && h('span', { class: 'np-count' }, String(items.length))),
         items.length
           ? listEl
-          : h('p', { class: 'hint' }, 'No notes yet. During a workout, tap a set number → “Add note”, or use ⋯ → “Add session note”.'),
+          : h('p', { class: 'hint' }, 'No notes yet. During a workout, use the note field on the exercise, or “Set note” below a finished set.'),
         items.length > 25 && moreBtn),
     ],
     onClose: async () => {

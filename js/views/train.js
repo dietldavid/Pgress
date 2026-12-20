@@ -6,6 +6,7 @@ import { uid, fmtNum, fmtClock, weekStart, fmtWeekdayShort, DAY } from '../util.
 import { exName, getEx, ctx } from '../data.js';
 import { workoutTotals } from '../stats.js';
 import { openPicker } from '../picker.js';
+import { openReorder } from '../reorder.js';
 import { startWorkout } from './workout.js';
 import { go, refresh } from '../nav.js';
 
@@ -100,6 +101,10 @@ export function renderRoutineEditor(root, id) {
       return h('section', { class: 'card ex-card' },
         h('div', { class: 'ex-head' },
           h('b', { class: 'ex-name static' }, exName(ex)),
+          draft.exercises.length > 1 && h('button', {
+            class: 'icon-btn', 'aria-label': 'Reorder exercises',
+            onclick: () => openReorder(draft.exercises, { label: (x) => exName(x.exId), current: e, onChange: renderList }),
+          }, icon('grip', 22)),
           h('button', { class: 'icon-btn', 'aria-label': 'Options', onclick: () => itemMenu(i) }, icon('more', 22))),
         h('div', { class: 'routine-grid' },
           h('label', null, 'Warm-up sets'), stepper(e.warmups || 0, 0, (v) => (e.warmups = v)),

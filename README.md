@@ -8,10 +8,13 @@ Persönlicher Krafttraining-Tracker als Web-App (PWA) fürs iPhone. Oberfläche 
 - Workout-Logging wie in Hevy: Spalte „Vorher“, Platzhalter aus der letzten Session, Aufwärm-/Drop-/Versagenssätze
 - Unilateral-Schalter pro Übung; in den Einstellungen wählbar: **Left/right separately** oder **Own variant**
 - PR-Hinweis (1RM, Gewicht, Satzvolumen bzw. Wiederholungen/Dauer/Distanz) und Hinweis „Mehr als letztes Mal“
-- Notizen: pro Satz (Satznummer antippen → Add note), pro Session und ein angehefteter Notizblock pro Übung. Die Notizen vom letzten Training stehen beim nächsten Training direkt an der Übung bzw. am passenden Satz.
+- Notizen: pro Satz („Set note“ unter dem zuletzt abgehakten Satz oder Satznummer antippen), pro Session (Feld direkt an der Übung) und ein angehefteter Notizblock pro Übung. Die Notizen vom letzten Training stehen beim nächsten Training direkt an der Übung bzw. am passenden Satz.
 - Verlauf des geschätzten 1RM (Epley oder Brzycki) und weiterer Kennzahlen pro Übung, Bestwerte je Wiederholungszahl
 - Tab „Body“: Körpergewicht aus Apple Health und Kraft übereinander (synchronisierte Graphen), Wochenvergleich, Auswertung des Zusammenhangs
-- Routinen, Pausentimer, Workouts nachtragen und bearbeiten
+- Pausentimer mit Signalton (Einstellungen: auch im Lautlos-Modus, Testton)
+- Fortschritt schon im laufenden Workout: Jeder abgehakte Satz fließt sofort in den Übungsgraphen ein, dazu Vergleich mit dem letzten Mal direkt an der Übung
+- Übungen per Ziehen umsortieren (Griff neben dem Übungsnamen), im Workout und in Routinen
+- Routinen, Workouts nachtragen und bearbeiten
 - Import des Hevy-CSV-Exports, Backup als JSON
 
 ## Aufs iPhone bringen (GitHub Pages)
@@ -64,6 +67,7 @@ Dann `http://localhost:8000` im Browser öffnen (Entwicklertools → Gerätemodu
 | `js/stats.js` | 1RM, PRs, Vergleich mit letzter Session, Kraftindex |
 | `js/importers.js` | Hevy-CSV, Health-Text, Backup |
 | `js/store.js` | IndexedDB-Speicher |
+| `js/reorder.js` | Sortierliste zum Ziehen |
 | `js/chart.js` | SVG-Liniendiagramm mit Touch-Tooltip |
 | `js/views/*.js` | Bildschirme (Workout, Verlauf, Übungen, Körper, Einstellungen) |
 | `sw.js` | Offline-Cache |

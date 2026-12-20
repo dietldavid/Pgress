@@ -88,8 +88,18 @@ export function usageCounts() {
   return k.usage;
 }
 
+// Saved sessions plus the running workout (only its checked-off sets). Not cached: the running workout changes with every set.
+export function sessionsWithLive(key) {
+  const saved = index().get(key) || [];
+  if (!state.active) return saved;
+  const live = (buildIndex([state.active]).get(key) || []).map((s) => ({
+    ...s, live: true, entry: { ...s.entry, sets: s.entry.sets.filter((x) => x.done) },
+  }));
+  return live.length ? [...saved, ...live].sort((a, b) => a.start - b.start) : saved;
+}
+
 export function keysForExercise(exId) {
-  return [exId, exId + '|u'].filter((k) => index().has(k));
+  return [exId, exId + '|u'].filter((k) => sessionsWithLive(k).length);
 }
 
 export { entryKey };

@@ -40,7 +40,7 @@ function finish(notify) {
   emit();
   if (!notify) return;
   if (late < 4000) {
-    if (state.settings.restSound) beep();
+    if (state.settings.restSound) beep({ loud: state.settings.restSoundLoud });
     haptic();
   }
   toast('Rest over', { sub: 'On to the next set.', kind: 'ok', iconName: 'timer' });

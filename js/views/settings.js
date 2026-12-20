@@ -1,13 +1,13 @@
 // Settings tab (#/more): settings, Hevy import, backup, app info.
 import { state } from '../store.js';
 import * as store from '../store.js';
-import { h, icon, pageHead, seg, select, toggle, toast, confirmDialog, sheet } from '../ui.js';
+import { h, icon, pageHead, seg, select, toggle, toast, confirmDialog, sheet, beep } from '../ui.js';
 import { fmtNum, fmtClock } from '../util.js';
 import { allExercises } from '../data.js';
 import { importHevyCSV, validateBackup } from '../importers.js';
 import { refresh, go } from '../nav.js';
 
-export const APP_VERSION = '0.3.0';
+export const APP_VERSION = '0.4.0';
 
 const row = (label, control, sub) =>
   h('div', { class: 'set-item' }, h('div', { class: 'grow' }, h('span', null, label), sub && h('small', null, sub)), control);
@@ -32,6 +32,8 @@ export function renderSettings(root) {
       row('Default rest time', select([0, 45, 60, 90, 120, 150, 180, 240, 300].map((s) => [s, s ? `${fmtClock(s)} min` : 'Off']), st.restDefault, (v) => store.setSetting('restDefault', +v), 'small'),
         'Can be changed per exercise during a workout'),
       row('Sound when rest ends', toggle(st.restSound, save('restSound'), 'Sound when rest ends'), 'Only while the app is open'),
+      row('Sound in silent mode', toggle(st.restSoundLoud, save('restSoundLoud'), 'Sound in silent mode'), 'Plays even if the iPhone is muted; may pause your music'),
+      row('Test sound', h('button', { class: 'btn small', onclick: () => beep({ loud: state.settings.restSoundLoud }) }, 'Play')),
       row('Keep screen on', toggle(st.keepAwake, save('keepAwake'), 'Keep screen on'), 'While a workout is in progress'),
     ),
 
