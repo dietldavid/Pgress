@@ -27,7 +27,7 @@ git remote set-url origin git@github.com:dietldavid/Pgress.git
 git push -u origin main
 ```
 
-Dann auf GitHub: **Settings → Pages → Source: Deploy from a branch → main / (root)**. Nach ca. 1 Minute ist die App unter `https://dietldavid.github.io/Pgress/` erreichbar.
+Dann auf GitHub: **Settings → Pages → Source: GitHub Actions**. Ab dann veröffentlicht `.github/workflows/pages.yml` jeden Push auf `main` (von Hand: Actions → Deploy to GitHub Pages → Run workflow). Nach ca. 1 Minute ist die App unter `https://dietldavid.github.io/Pgress/` erreichbar.
 
 Auf dem iPhone: die Adresse in **Safari** öffnen → Teilen → **Zum Home-Bildschirm**. Ab dann immer über das Icon starten (nicht über Safari, sonst ist es ein getrennter Speicher).
 
